@@ -206,10 +206,14 @@ export function Settings({
   const [remembered, setNode] = useState<string | null>(() =>
     localStorage.getItem('settingsClusterNode'),
   )
-  const node = selectedNode(remembered, clusterInitialised, nodes)
+  /* Blocking › Settings (deviation 24) holds cluster parameters only, so with a node
+     chosen its save sent none of them and still said "Settings Saved!" (issue #42).
+     There it always talks to the cluster, offers no selector, and leaves the choice
+     Settings remembers alone. */
+  const node = only != null ? (clusterInitialised ? 'cluster' : '') : selectedNode(remembered, clusterInitialised, nodes)
   useEffect(() => {
-    localStorage.setItem('settingsClusterNode', node)
-  }, [node])
+    if (only == null) localStorage.setItem('settingsClusterNode', node)
+  }, [node, only])
 
   /*
   Two pieces of upstream's global state this screen reads and writes.
@@ -544,14 +548,16 @@ export function Settings({
         title={only?.title ?? active}
         actions={
           <>
-            <ClusterNodeSelect
-              nodes={nodes}
-              initialised={clusterInitialised}
-              aggregate
-              value={node}
-              onChange={(v) => guardedLeave(null, () => setNode(v))}
-              label="Cluster Node"
-            />
+            {only == null && (
+              <ClusterNodeSelect
+                nodes={nodes}
+                initialised={clusterInitialised}
+                aggregate
+                value={node}
+                onChange={(v) => guardedLeave(null, () => setNode(v))}
+                label="Cluster Node"
+              />
+            )}
             {/*
             The three verbs that are not the form's live in the header, where every
             screen keeps its actions; Save Settings stays in the bar at the foot.

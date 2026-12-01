@@ -1566,7 +1566,11 @@ contract and SECURITY.md.
       what Settings' Save sends; no Backup, Restore or Flush Cache. Settings' menu no
       longer lists Blocking, and `/settings/blocking/` still works: its folder is
       emitted and `route.ts` rewrites it to `/blocking/settings/` (`MOVED_ROUTES`). The
-      page needs `Settings.canView`, as the pane did.
+      page needs `Settings.canView`, as the pane did. Every field on it is a cluster
+      parameter, so in a cluster it always loads and saves as `cluster` and offers no
+      Cluster Node selector: with a node chosen, upstream's save drops them all and
+      still says `Settings Saved!` (issue #42). The node Settings remembers is left
+      alone.
     - **The account menu in groups** (2026-11-06): the same entries, words, order and
       rules as upstream's (`index.html:66-74`), split by lines into the profile, the
       account's credentials, the console's look and update notice, and `Logout` on its

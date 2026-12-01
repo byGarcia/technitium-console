@@ -509,6 +509,24 @@ describe('Settings: node scope', () => {
     expect(body).not.toHaveProperty('recursion')
   })
 
+  /* Issue #42: with a node chosen, Blocking › Settings saved nothing it shows (all
+     its fields are cluster parameters) and still said "Settings Saved!". */
+  it('Blocking › Settings always talks to the cluster, whatever node Settings remembers', async () => {
+    localStorage.setItem('settingsClusterNode', 'node1.cluster.test')
+    const spy = server()
+    await mount({ clusterInitialised: true, nodes: NODES, only: { pane: 'Blocking', section: 'Blocking', title: 'Settings' } })
+    expect(spy.mock.calls.find((c) => c[0] === 'settings/get')![1]?.body).toEqual({ node: 'cluster' })
+    expect(screen.queryByLabelText('Cluster Node')).not.toBeInTheDocument()
+
+    const field = screen.getByLabelText('Block List Update Interval')
+    await userEvent.clear(field)
+    await userEvent.type(field, '12')
+    const body = await saveAndGetBody(spy)
+    expect(body.node).toBe('cluster')
+    expect(body.blockListUpdateIntervalHours).toBe('12')
+    expect(localStorage.getItem('settingsClusterNode')).toBe('node1.cluster.test')
+  })
+
   it('a remembered node that is no longer in the cluster falls to the first node', async () => {
     localStorage.setItem('settingsClusterNode', 'gone.cluster.test')
     const spy = server()
