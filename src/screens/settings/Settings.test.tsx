@@ -164,6 +164,21 @@ describe('Settings: saving', () => {
     expect(onSubChange).toHaveBeenCalledWith('Recursion')
   })
 
+  /* Issue #42: on Blocking › Settings only the Blocking pane is drawn, so a field
+     the server left empty in another pane stopped every save with a warning about
+     a field nobody could reach. */
+  it('on Blocking › Settings, a missing field in another pane offers the way to it', async () => {
+    const spy = server({ udpSendBufferSizeKB: undefined })
+    window.history.pushState({}, '', '/blocking/settings/')
+    await mount({ only: { pane: 'Blocking', section: 'Blocking', title: 'Settings' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+
+    expect(await screen.findByText('Please enter a value for UDP Send Buffer Size.')).toBeInTheDocument()
+    expect(spy.mock.calls.find((c) => c[0] === 'settings/set')).toBeUndefined()
+    await userEvent.click(screen.getByRole('button', { name: 'Open Settings › General' }))
+    expect(window.location.pathname).toBe('/settings/general/')
+  })
+
   it('the validation jump is undone as soon as the Shell asks for another sub-tab', async () => {
     server()
     const { rerender } = await mount({ sub: 'General' })

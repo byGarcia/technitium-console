@@ -1570,7 +1570,10 @@ contract and SECURITY.md.
       parameter, so in a cluster it always loads and saves as `cluster` and offers no
       Cluster Node selector: with a node chosen, upstream's save drops them all and
       still says `Settings Saved!` (issue #42). The node Settings remembers is left
-      alone.
+      alone. Since the save validates all nine panes, a field of another one (a value
+      the server left empty) stops it there as in Settings, with the same warning; as
+      the jump to that pane cannot happen on a page that draws one, the warning
+      carries `Open Settings › <pane>` (issue #42).
     - **The account menu in groups** (2026-11-06): the same entries, words, order and
       rules as upstream's (`index.html:66-74`), split by lines into the profile, the
       account's credentials, the console's look and update notice, and `Logout` on its
@@ -1585,7 +1588,7 @@ contract and SECURITY.md.
       (`app/Versions.tsx`: same checks, same dialogs).
     Its words, all OURS: the five group headings, `Console` under the name, `Settings` as a Blocking
     sub-section, `Blocking › Settings` in the two links that pointed to Settings ›
-    Blocking.
+    Blocking, `Open Settings › <pane>` in its validation warning.
 
 25. **The Clients page** (Adrián's decisions, 2026-11-06; `src/screens/clients/`). Upstream
     has no such screen: it is Blocking › Overview's Blocked by client card grown into a page,

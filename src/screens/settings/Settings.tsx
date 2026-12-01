@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 
 import { PermissionButton } from '../../ui/PermissionButton'
 import { Button } from '../../ui/Button'
 import { guardedLeave, useLeaveGuard } from '../../app/leave-guard'
-import { toTrail } from '../../app/route'
+import { navigateTo, toTrail } from '../../app/route'
 import { SectionHeader } from '../../ui/SectionHeader'
 import { useSectionInView } from '../../ui/useSectionInView'
 import { BlockAnchors } from '../../ui/PanelForm'
@@ -390,8 +390,17 @@ export function Settings({
 
     if (result.error) {
       const { title, text, tab } = result.error
-      setNotice({ type: 'warning', title, text })
       const target = tab as SubTab
+      /* Blocking › Settings draws one pane, so the jump below cannot reach a field
+         in another (a value the server left empty, issue #42): the warning carries
+         the way to it, in Settings. The words of the button are OURS. */
+      const away = only != null && target !== only.pane
+      setNotice({
+        type: 'warning',
+        title,
+        text,
+        ...(away ? { action: { label: `Open Settings › ${target}`, run: () => navigateTo({ section: 'settings', sub: target }) } } : {}),
+      })
       setJump({ tab: target, from: valid })
       onSubChange?.(target)
       return
