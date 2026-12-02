@@ -774,6 +774,49 @@ sh /w/install.sh --uninstall --yes
 EOF
 verdict "C32" $? "a service-owned www and a server up for days still get the console a folder of its own"
 
+# ------------- C33 · a web console that does not answer where it is checked
+#
+# The managed install restarts the service once and then asks the web console
+# for a file. A server whose web console is not on 127.0.0.1:5380 (#43: HTTPS on
+# 443) used to be restarted, found "not back" and rolled back without a reason.
+# Here the HTTP port is 8080, set by the variable the server reads on first start.
+case_run <<'EOF'
+set -e
+export DNS_SERVER_WEB_SERVICE_HTTP_PORT=8080
+. /w/fake-systemd.sh
+i=0; while [ "$i" -lt 60 ] && ! curl -sf -o /dev/null http://127.0.0.1:8080/; do i=$((i+1)); sleep 1; done
+curl -sf -o /dev/null http://127.0.0.1:8080/js/main.js
+if curl -s -o /dev/null --max-time 3 http://127.0.0.1:5380/; then exit 1; fi
+
+echo "step: nothing answering where it is checked stops the install before any change"
+out="$(sh /w/install.sh --from /w/console.tar.gz --yes 2>&1)" && exit 1
+printf '%s\n' "$out"
+printf '%s\n' "$out" | grep -q 'does not answer at http://127.0.0.1:5380'
+printf '%s\n' "$out" | grep -q -- '--url'
+[ ! -f /run/restarts ]
+[ ! -e /etc/systemd/system/dns.service.d ]
+[ ! -e /opt/technitium-console ]
+
+echo "step: with --url it installs, restarts once and is served there"
+sh /w/install.sh --from /w/console.tar.gz --yes --url http://127.0.0.1:8080
+[ "$(cat /run/restarts)" = 1 ]
+curl -sf -o /dev/null "http://127.0.0.1:8080/$ASSET"
+
+echo "step: uninstall without --url stops before removing anything"
+out="$(sh /w/install.sh --uninstall --yes 2>&1)" && exit 1
+printf '%s\n' "$out" | grep -q 'does not answer at http://127.0.0.1:5380'
+[ "$(cat /run/restarts)" = 1 ]
+[ -f /etc/systemd/system/dns.service.d/technitium-console.conf ]
+[ -f "/opt/technitium-console/$ASSET" ]
+
+echo "step: with --url it uninstalls"
+sh /w/install.sh --uninstall --yes --url http://127.0.0.1:8080
+[ "$(cat /run/restarts)" = 2 ]
+[ ! -e /opt/technitium-console ]
+curl -sf -o /dev/null http://127.0.0.1:8080/js/main.js
+EOF
+verdict "C33" $? "a web console not answering where it is checked stops the restart before any change"
+
 # ------------------------------------------------- Docker: the init image (D1–D4)
 #
 # The layout README.md gives Docker users (the contract's §3, "Docker", D1 to D4):

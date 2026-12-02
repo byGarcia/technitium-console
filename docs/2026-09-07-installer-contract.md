@@ -625,6 +625,11 @@ These four are what the layout adds.
   restarts once and verifies both process environment and served asset. A
   failed activation removes the drop-in and restarts back onto stock. Uninstall
   reverses that order: stock is verified before the dedicated folder is removed.
+  *2026-12-02* (C33): both are verified by asking the web console for a file at
+  `http://127.0.0.1:5380` or `--url`, so a console that does not answer there
+  before the restart stops the installer before anything changes, and says to
+  pass `--url`. Before, a server with its web console elsewhere (#43: HTTPS on
+  443) was restarted, judged "not back" and rolled back with no reason given.
 - **S3 ✓** (C21) No "press Ctrl+F5" advice: every static file is `no-cache` and the
   assets are hashed (§1.1). Advice that is not true trains people to ignore the
   rest.
