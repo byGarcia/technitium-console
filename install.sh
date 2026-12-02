@@ -624,8 +624,11 @@ honours_www_variable() {
 }
 
 web_base() { [ -n "$WEB_URL" ] && printf '%s' "${WEB_URL%/}" || printf 'http://127.0.0.1:5380'; }
-web_answers() { command -v curl >/dev/null 2>&1 && curl -s -o /dev/null --max-time 5 "$(web_base)/"; }
-web_serves() { curl -sf -o /dev/null --max-time 5 "$(web_base)/$1"; }
+# -k: these only ask the server being installed on which file it serves, and an
+# HTTPS console usually carries a certificate for its own name or a private CA,
+# never for 127.0.0.1 (#43). Nothing is sent and nothing read back is trusted.
+web_answers() { command -v curl >/dev/null 2>&1 && curl -sk -o /dev/null --max-time 5 "$(web_base)/"; }
+web_serves() { curl -skf -o /dev/null --max-time 5 "$(web_base)/$1"; }
 
 random_name() {
   { od -An -N8 -tx1 /dev/urandom 2>/dev/null || printf '%s %s' "$$" "$(date +%s)"; } | tr -d ' \n'

@@ -630,6 +630,9 @@ These four are what the layout adds.
   before the restart stops the installer before anything changes, and says to
   pass `--url`. Before, a server with its web console elsewhere (#43: HTTPS on
   443) was restarted, judged "not back" and rolled back with no reason given.
+  *2026-12-02* (C34): the check does not verify the certificate, so `--url
+  https://127.0.0.1:<port>` works with a certificate issued for the server's
+  name or by a private CA (#43). It only asks which file is served there.
 - **S3 ✓** (C21) No "press Ctrl+F5" advice: every static file is `no-cache` and the
   assets are hashed (§1.1). Advice that is not true trains people to ignore the
   rest.

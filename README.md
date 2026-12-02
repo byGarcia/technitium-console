@@ -256,12 +256,15 @@ On Technitium 15.5 or later with systemd, it gives the console its own folder
 and configures the detected service automatically. **The first install restarts
 the DNS service once** to switch folders; updates do not restart it. It checks
 the console at `http://127.0.0.1:5380` before and after that restart, and stops before changing
-anything when nothing answers there. If your web console listens on another HTTP port or address,
+anything when nothing answers there. If your web console listens on another port or address,
 say where:
 
 ```sh
 curl -sSL https://raw.githubusercontent.com/byGarcia/technitium-console/main/install.sh | sudo sh -s -- --url http://127.0.0.1:80
 ```
+
+An HTTPS address works too (`--url https://127.0.0.1:443`): the check does not require the
+certificate to be issued for `127.0.0.1`.
 
 On older versions or with `--no-configure-service`, it asks the running server for its
 web root, saves the console you have now, and replaces it without a restart.

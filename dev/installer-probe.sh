@@ -817,6 +817,36 @@ curl -sf -o /dev/null http://127.0.0.1:8080/js/main.js
 EOF
 verdict "C33" $? "a web console not answering where it is checked stops the restart before any change"
 
+# ------------- C34 · a web console checked over HTTPS with a certificate for another name
+#
+# #43 again: a console on HTTPS carries a certificate for its own name or from a
+# private CA, never one for 127.0.0.1, and --url https://127.0.0.1:<port> was
+# refused by curl before the restart. Here the server makes its own self-signed
+# certificate, which curl does not trust, and listens for HTTPS on 53443.
+case_run <<'EOF'
+set -e
+export DNS_SERVER_WEB_SERVICE_HTTP_PORT=8080
+export DNS_SERVER_WEB_SERVICE_ENABLE_HTTPS=true
+export DNS_SERVER_WEB_SERVICE_USE_SELF_SIGNED_CERT=true
+export DNS_SERVER_WEB_SERVICE_HTTPS_PORT=53443
+. /w/fake-systemd.sh
+i=0; while [ "$i" -lt 60 ] && ! curl -skf -o /dev/null https://127.0.0.1:53443/; do i=$((i+1)); sleep 1; done
+curl -skf -o /dev/null https://127.0.0.1:53443/js/main.js
+if curl -sf -o /dev/null --max-time 3 https://127.0.0.1:53443/; then exit 1; fi
+
+echo "step: --url on HTTPS installs, restarts once and is served there"
+sh /w/install.sh --from /w/console.tar.gz --yes --url https://127.0.0.1:53443
+[ "$(cat /run/restarts)" = 1 ]
+curl -skf -o /dev/null "https://127.0.0.1:53443/$ASSET"
+
+echo "step: and uninstalls the same way"
+sh /w/install.sh --uninstall --yes --url https://127.0.0.1:53443
+[ "$(cat /run/restarts)" = 2 ]
+[ ! -e /opt/technitium-console ]
+curl -skf -o /dev/null https://127.0.0.1:53443/js/main.js
+EOF
+verdict "C34" $? "a console on HTTPS with a certificate not for 127.0.0.1 is checked through --url"
+
 # ------------------------------------------------- Docker: the init image (D1–D4)
 #
 # The layout README.md gives Docker users (the contract's §3, "Docker", D1 to D4):
