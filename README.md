@@ -19,10 +19,10 @@ that works on your phone.
 |---|---|
 | ![The dashboard](docs/screenshots/dashboard.png) | ![Clients, with one client open](docs/screenshots/clients.png) |
 
-**Latest release: [v1.4.4](https://github.com/byGarcia/technitium-console/releases/latest) for
-Technitium DNS Server 15.5.x and 15.6.x**, with a display time zone of your choosing, bar or donut
-breakdowns on the Dashboard, and the Docker image saying why a server that redirects to HTTPS
-turned it away.
+**Latest release: [v1.4.5](https://github.com/byGarcia/technitium-console/releases/latest) for
+Technitium DNS Server 15.5.x and 15.6.x**, with Blocking › Settings saving in a cluster again, and
+the one-line installer saying what to pass when your web console is not on port 5380 instead of
+rolling back.
 [What's new](CHANGELOG.md) · [Which console for which server](CHANGELOG.md#which-version-for-which-server) · [Installing](#installing) · [Technitium in Docker](#docker)
 
 It replaces the console the server ships with. Install it and the DNS service behaves exactly as

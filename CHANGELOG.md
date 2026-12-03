@@ -13,7 +13,7 @@ also `technitiumServerMinimum` in its `package.json`, which is what the update n
 
 | Console | Technitium DNS Server | Notes |
 |---|---|---|
-| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.4 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
+| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.5 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
 | 1.3.x | 15.5.x, 15.6.x | Superseded by 1.4.x on the same server. Every screen redesigned for the phone, a Dashboard that compares periods, Cache in one panel. |
 | 1.2.x | 15.5.x, 15.6.x | Superseded by 1.3.x on the same server. Allowed and Blocked become one Blocking section, a light theme, and the console comes as an image for Docker. Supports a console folder of its own (`DNS_SERVER_WEB_SERVICE_WWW_FOLDER_PATH`), so server updates leave it alone. |
 | 1.1.x | 15.5.x | Superseded by 1.2.x on the same server. If you stay on it, use 1.1.3: earlier ones flood the server from Cache, Allowed and Blocked. |
@@ -23,6 +23,35 @@ To update, run the installer again (the same one-line command). It needs no rest
 service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ---
+
+## v1.4.5 (2026-12-03)
+
+**Two fixes: Blocking › Settings saves in a cluster, and the one-line installer says why it cannot
+go on instead of rolling back.** Every feature of the stock console works as before, through the
+same API.
+
+Thanks to @JF62 and @TheWojtek, who reported both and answered every question that found them.
+
+### Fixed
+
+- **Blocking › Settings in a cluster.** Every field on that page is a cluster setting, but with a
+  single node chosen in the Cluster Node selector the save sent none of them and still said
+  `Settings Saved!`, so the change was lost. In a cluster the page now always loads and saves for
+  the whole cluster and offers no node selector; the node Settings remembers is left alone.
+  Reported by @JF62 in [#42](https://github.com/byGarcia/technitium-console/issues/42).
+- **A field missing in another Settings pane no longer blocks Blocking › Settings without a way
+  out.** The save checks all nine panes, but that page shows only one: the warning now says which
+  pane holds the field, with `Open Settings › <pane>`. Found while looking into #42.
+- **The installer and a web console that does not answer on port 5380.** On a systemd install,
+  the installer restarted the DNS service, then looked for the console at
+  `http://127.0.0.1:5380`, found nothing (for example, a server serving its console over HTTPS on
+  443 only) and rolled back without saying why. It now checks before changing anything, on
+  install and on uninstall, and stops with a message to pass `--url` with the address the web
+  console listens on. The rollback message names the address it waited on. Reported by
+  @TheWojtek in [#43](https://github.com/byGarcia/technitium-console/issues/43).
+- **`--url https://127.0.0.1:<port>` works with the server's own certificate.** The installer's
+  check refused a certificate issued for the server's name or by a private CA. It only asks which
+  files are served, so it no longer requires the certificate to match `127.0.0.1`.
 
 ## v1.4.4 (2026-11-27)
 
