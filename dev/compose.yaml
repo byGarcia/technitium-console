@@ -19,7 +19,7 @@ services:
     volumes:
       - ../dist:/opt/technitium/dns/www:ro
       - dev-config:/etc/dns
-    restart: unless-stopped
+    restart: "no"
 
   ref:
     container_name: technitium-ui-ref
@@ -31,7 +31,7 @@ services:
       - DNS_SERVER_ADMIN_PASSWORD=technitium-ui-dev
     volumes:
       - ref-config:/etc/dns
-    restart: unless-stopped
+    restart: "no"
 
   # Only for reviewing the 9 Cluster dialogs, which without a second node cannot
   # even be opened. `ref` is NOT used for this: joining it to a cluster syncs its
@@ -49,7 +49,7 @@ services:
       # dialogs of the primary ONLY exist from a secondary's console.
       - ../dist:/opt/technitium/dns/www:ro
       - node2-config:/etc/dns
-    restart: unless-stopped
+    restart: "no"
 
 volumes:
   dev-config:
