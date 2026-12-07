@@ -6,6 +6,7 @@ import {
 import { listLeases, type DhcpLease } from '../../api/dhcp'
 import { readSettings, type DnsSettings } from '../../api/settings'
 import { InChrome } from '../../app/ChromeSlot'
+import { keep, recall } from '../../app/while-open'
 import { ClusterNodeSelect, AGGREGATE, type ClusterNode } from '../../ui/ClusterNodeSelect'
 import { SectionHeader } from '../../ui/SectionHeader'
 import { Segmented } from '../../ui/Segmented'
@@ -98,6 +99,7 @@ const NARROW = '(max-width: 1180px)'
 
 type Period = Exclude<Range, 'Custom'>
 const PERIODS = RANGES.filter((r): r is Period => r !== 'Custom')
+const PERIOD_KEY = 'clientsPeriod'
 
 const Q = 'q'
 const FILTER = 'filter'
@@ -167,7 +169,12 @@ export function Clients({
   const logsNeed = missing(permissions, 'Logs.canView')
   const dhcpNeed = missing(permissions, 'DhcpServer.canView')
   const narrow = useMedia(NARROW)
-  const [range, setRange] = useState<Period>('LastHour')
+  /* The period is where the page was left, as the Dashboard's is (for #46,
+     `app/while-open.ts`). Each page keeps its own: this one has no Custom. */
+  const [range, setRange] = useState<Period>(() => recall<Period>(PERIOD_KEY) ?? 'LastHour')
+  useEffect(() => {
+    keep(PERIOD_KEY, range)
+  }, [range])
   const [node, setNode] = useState<string>(() => localStorage.getItem('dashboardClusterNode') || AGGREGATE)
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [top, setTop] = useState<TopEntry[] | null>(null)

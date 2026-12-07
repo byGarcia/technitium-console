@@ -6,6 +6,7 @@ import {
 import { localiseLabels } from '../../api/chart-labels'
 import { useTimezone } from '../../lib/timezone'
 import { useHandoff, type QueryLogsFilters } from '../../app/handoff'
+import { keep, recall } from '../../app/while-open'
 import { bucketsOf, changes, previousLabel, previousQuery, windowOf, type PreviousQuery } from './compare'
 import { Figure, StatCard } from './Figures'
 import { FIGURES, TOTAL, num2, percentage, type Metric } from './metrics'
@@ -54,6 +55,14 @@ const thisHour = () => Math.floor(Date.now() / 3_600_000) * 3_600_000
 /* `Compare nodes` on the Queries card (deviation 36), remembered per browser as the
    node choice is (`dashboardClusterNode`): off unless it was left on. Its words, OURS:
    `Compare nodes` and `Left out: could not read N.`. */
+const LEFT_KEY = 'dashboardPeriod'
+interface Left {
+  range: Range
+  start: string
+  end: string
+  requested: { start: string; end: string } | null
+}
+
 const COMPARE_KEY = 'dashboardCompareNodes'
 function readCompare(): boolean {
   try {
@@ -107,7 +116,13 @@ export function Dashboard({
     localStorage.setItem('dashboardClusterNode', node)
   }, [node])
 
-  const [range, setRange] = useState<Range>('LastHour')
+  /*
+  The period, and Custom's two dates, are where the page was left (for #46):
+  upstream's radio and date fields stay as they were while another tab is open
+  (`main.js:268`, `:631-646`), and a reload starts on Last Hour. See `app/while-open.ts`.
+  */
+  const left = useRef(recall<Left>(LEFT_KEY)).current
+  const [range, setRange] = useState<Range>(left?.range ?? 'LastHour')
   const [data, setData] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   /*
@@ -135,9 +150,12 @@ export function Dashboard({
   query. They are kept apart because typing a date must not reload the Dashboard:
   upstream does not either, it waits for the button (`main.js:646`).
   */
-  const [start, setStart] = useState('')
-  const [end, setEnd] = useState('')
-  const [requested, setRequested] = useState<{ start: string; end: string } | null>(null)
+  const [start, setStart] = useState(left?.start ?? '')
+  const [end, setEnd] = useState(left?.end ?? '')
+  const [requested, setRequested] = useState<{ start: string; end: string } | null>(left?.requested ?? null)
+  useEffect(() => {
+    keep(LEFT_KEY, { range, start, end, requested } satisfies Left)
+  }, [range, start, end, requested])
   const startRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLInputElement>(null)
   /*

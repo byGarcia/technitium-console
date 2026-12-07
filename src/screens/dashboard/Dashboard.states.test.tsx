@@ -173,6 +173,42 @@ main.js:631-652: choosing Custom focuses the date that is missing, or reloads at
 once when both are already there; and a refresh with a date missing (a node
 change, refreshDashboard) says which one.
 */
+/* For #46: upstream's period radio and date fields stay as they were while another
+   tab is open (`main.js:268`, `:631-646`). Here the page is unmounted meanwhile. */
+describe('Dashboard: the period it was left on', () => {
+  it('coming back from another section asks for the period that was chosen', async () => {
+    const user = userEvent.setup()
+    const spy = vi.spyOn(api, 'getDashboardStats').mockResolvedValue({ kind: 'ok', data: EMPTY } as never)
+    const page = render(<Dashboard token="t" />)
+    await user.click(await screen.findByRole('button', { name: 'Last Week' }))
+    page.unmount()
+    spy.mockClear()
+
+    render(<Dashboard token="t" />)
+    expect(await screen.findByRole('button', { name: 'Last Week' })).toHaveAttribute('aria-pressed', 'true')
+    expect(spy.mock.calls[0][1]).toBe('LastWeek')
+  })
+
+  it('a custom range comes back with its two dates and is asked for again', async () => {
+    const user = userEvent.setup()
+    const spy = vi.spyOn(api, 'getDashboardStats').mockResolvedValue({ kind: 'ok', data: EMPTY } as never)
+    const page = render(<Dashboard token="t" />)
+    await user.click(await screen.findByRole('button', { name: 'Custom' }))
+    await user.type(screen.getByLabelText(/Start/), '2026-09-01')
+    await user.type(screen.getByLabelText(/End/), '2026-09-03')
+    await user.click(screen.getByRole('button', { name: 'Show' }))
+    await vi.waitFor(() => expect(spy.mock.calls.some((c) => c[1] === 'Custom')).toBe(true))
+    const asked = spy.mock.calls.find((c) => c[1] === 'Custom')![2]
+    page.unmount()
+    spy.mockClear()
+
+    render(<Dashboard token="t" />)
+    expect(await screen.findByLabelText(/Start/)).toHaveValue('2026-09-01')
+    expect(screen.getByLabelText(/End/)).toHaveValue('2026-09-03')
+    expect(spy.mock.calls[0].slice(1, 3)).toEqual(['Custom', asked])
+  })
+})
+
 describe('Dashboard: Custom without pressing Show', () => {
   it('choosing it focuses the start date when it is empty', async () => {
     const user = userEvent.setup()

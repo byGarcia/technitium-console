@@ -354,4 +354,20 @@ describe('Clients', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Last Day' }))
     expect(tops).toHaveBeenCalledWith('T', 'LastDay', 'TopClients', LIMIT, 'cluster')
   })
+
+  /* For #46: the page is unmounted while another section is open. */
+  it('coming back from another section asks for the period it was left on', async () => {
+    const { tops } = serve()
+    const page = draw()
+    await listed()
+    await userEvent.click(screen.getByRole('button', { name: 'Last Day' }))
+    page.unmount()
+    tops.mockClear()
+
+    draw()
+    await listed()
+    expect(screen.getByRole('button', { name: 'Last Day' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tops).toHaveBeenCalledWith('T', 'LastDay', 'TopClients', LIMIT, 'cluster')
+    expect(tops).not.toHaveBeenCalledWith('T', 'LastHour', 'TopClients', LIMIT, 'cluster')
+  })
 })

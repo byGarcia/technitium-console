@@ -1,4 +1,10 @@
 import '@testing-library/jest-dom/vitest'
+import { afterEach } from 'vitest'
+import { forgetAll } from '../app/while-open'
+
+/* What a screen keeps while the console stays open (`app/while-open.ts`) is memory
+   of the page, and every test is a page just loaded. */
+afterEach(() => forgetAll())
 
 /*
 `localStorage` in the test environment.
