@@ -539,3 +539,120 @@ describe('a list that does not say how it answers', () => {
     expect(out.groups[0].blockListUrls[0]).toEqual({ url, blockingAddresses: ['3.3.3.3'] })
   })
 })
+
+/* For #45: the app's reader skips comments (App.cs:47), and people keep one above
+   each list URL to say what it is. A save from this editor must give every comment
+   back beside what it stood by, and change no line it was not asked to change. */
+describe('a config with comments', () => {
+  const COMMENTED = `// house rules
+{
+  "enableBlocking": true, // the main switch
+  "networkGroupMap": {
+    // the tablets
+    "10.0.0.0/8": "kids"
+  },
+  "groups": [
+    // the strict one
+    {
+      "name": "kids",
+      "blocked": [
+        // social
+        "tiktok.example",
+        "x.example" // renamed
+      ],
+      "blockListUrls": [
+        // Steven Black, unified hosts
+        "https://sb.example/hosts",
+        /* OISD
+           big */
+        "https://oisd.example/big", // slow to load
+        "https://plain.example/"
+        // more to come
+      ],
+      "allowListUrls": []
+    }
+  ]
+}`
+  const commented = () => open(COMMENTED)
+  const group = (m: EditorModel) => m.groups[0]
+  const byUrl = (m: EditorModel, url: string) => group(m).lists.find((l) => l.url === url) as { id: string }
+  /** The source with one stretch of it written another way, and nothing else. */
+  const sourceWith = (from: string, to: string) => {
+    expect(COMMENTED).toContain(from)
+    return COMMENTED.replace(from, to)
+  }
+
+  it('opens, reads the comments by each URL as its note, and has nothing to save', () => {
+    const m = commented()
+    expect(group(m).lists.map((l) => l.note)).toEqual(['Steven Black, unified hosts', 'OISD big slow to load', ''])
+    expect(isUnchanged(m)).toBe(true)
+    expect(serializeConfig(m)).toBe(COMMENTED)
+  })
+
+  it('a new URL for a list keeps the comment above it', () => {
+    const m = commented()
+    const out = setList(m, group(m).id, byUrl(m, 'https://sb.example/hosts').id, { url: 'https://sb.example/v2' })
+    expect(serializeConfig(out)).toBe(sourceWith('"https://sb.example/hosts"', '"https://sb.example/v2"'))
+  })
+
+  it('an answer of its own turns the URL into an object and its comments stay around it', () => {
+    const m = commented()
+    const out = setList(m, group(m).id, byUrl(m, 'https://oisd.example/big').id, { answer: 'nx' })
+    expect(serializeConfig(out)).toBe(
+      sourceWith(
+        '        "https://oisd.example/big", // slow to load',
+        '        {\n          "url": "https://oisd.example/big",\n          "blockAsNxDomain": true\n        }, // slow to load',
+      ),
+    )
+  })
+
+  it('a note typed on a list is one comment above its URL, in place of the ones it had', () => {
+    const m = commented()
+    const added = setList(m, group(m).id, byUrl(m, 'https://plain.example/').id, { note: ' mine ' })
+    expect(serializeConfig(added)).toBe(sourceWith('        "https://plain.example/"', '        // mine\n        "https://plain.example/"'))
+
+    const rewritten = setList(m, group(m).id, byUrl(m, 'https://oisd.example/big').id, { note: 'OISD big' })
+    expect(serializeConfig(rewritten)).toBe(
+      sourceWith('        /* OISD\n           big */\n        "https://oisd.example/big", // slow to load', '        // OISD big\n        "https://oisd.example/big",'),
+    )
+
+    const cleared = setList(m, group(m).id, byUrl(m, 'https://sb.example/hosts').id, { note: '' })
+    expect(serializeConfig(cleared)).toBe(sourceWith('        // Steven Black, unified hosts\n', ''))
+  })
+
+  it('a note typed back to what it said changes nothing', () => {
+    const m = commented()
+    const id = byUrl(m, 'https://oisd.example/big').id
+    const out = setList(setList(m, group(m).id, id, { note: 'other' }), group(m).id, id, { note: 'OISD big slow to load ' })
+    expect(isUnchanged(out)).toBe(true)
+  })
+
+  it('an allow list takes a note too', () => {
+    const m = addList(commented(), commented().groups[0].id, 'allowListUrls', 'https://allow.example/')
+    const out = setList(m, group(m).id, byUrl(m, 'https://allow.example/').id, { note: 'school' })
+    expect(serializeConfig(out)).toBe(sourceWith('"allowListUrls": []', '"allowListUrls": [\n        // school\n        "https://allow.example/"\n      ]'))
+  })
+
+  it('a removed list takes its comments with it, and a new one goes before the comment that closes the list', () => {
+    const m = commented()
+    const removed = removeList(m, group(m).id, byUrl(m, 'https://sb.example/hosts').id)
+    expect(serializeConfig(removed)).toBe(sourceWith('        // Steven Black, unified hosts\n        "https://sb.example/hosts",\n', ''))
+
+    const added = addList(m, group(m).id, 'blockListUrls', 'https://new.example/')
+    expect(serializeConfig(added)).toBe(sourceWith('        "https://plain.example/"', '        "https://plain.example/",\n        "https://new.example/"'))
+  })
+
+  it('a client row typed again, a renamed group and an edited text list keep theirs', () => {
+    const m = commented()
+    const row = setRow(m, m.rows[0].id, { address: '11.0.0.0/8' })
+    expect(serializeConfig(row)).toBe(sourceWith('"10.0.0.0/8": "kids"', '"11.0.0.0/8": "kids"'))
+
+    const renamed = setGroup(m, group(m).id, { name: 'children' })
+    expect(serializeConfig(renamed)).toBe(sourceWith('"10.0.0.0/8": "kids"', '"10.0.0.0/8": "children"').replace('"name": "kids"', '"name": "children"'))
+
+    const lines = setGroup(m, group(m).id, { text: { ...group(m).text, blocked: 'x.example\nnew.example' } })
+    expect(serializeConfig(lines)).toBe(
+      sourceWith('        // social\n        "tiktok.example",\n        "x.example" // renamed', '        "x.example", // renamed\n        "new.example"'),
+    )
+  })
+})

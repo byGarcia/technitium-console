@@ -9,13 +9,17 @@ made a bar of two-line cells. The text is the same and still the field's label.
 export function Field({
   label,
   inline = false,
+  id: given,
   children,
 }: {
   label: string
   inline?: boolean
+  /** The id the control already goes by, when something else finds it by that id. */
+  id?: string
   children: (id: string) => ReactNode
 }) {
-  const id = useId()
+  const own = useId()
+  const id = given ?? own
   return (
     <div className={inline ? `${styles.field} ${styles.inline}` : styles.field}>
       <label className={styles.label} htmlFor={id}>

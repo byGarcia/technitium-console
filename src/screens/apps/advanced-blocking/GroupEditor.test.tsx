@@ -259,7 +259,7 @@ describe('the problems of a group', () => {
   })
 
   it('hands the problems of its list rows to the Lists panel', () => {
-    const lists = [{ id: 'l1', kind: 'blockListUrls' as const, url: 'nope', answer: 'group' as const, addresses: '', node: null }]
+    const lists = [{ id: 'l1', kind: 'blockListUrls' as const, url: 'nope', answer: 'group' as const, addresses: '', note: '', node: null }]
     draw(group({ lists }), { problems: [problem('url', 'error', 'Not an absolute URL.', 'l1')], showProblems: true })
     expect(document.getElementById('ab-l1-url-error')).toHaveTextContent('Not an absolute URL.')
   })

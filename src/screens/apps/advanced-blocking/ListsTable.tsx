@@ -1,13 +1,13 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Button } from '../../../ui/Button'
 import { CodeArea } from '../../../ui/CodeArea'
-import { Input, Select } from '../../../ui/Field'
+import { Field, Input, Select } from '../../../ui/Field'
 import { Icon } from '../../../ui/Icon'
 import { Panel, Body } from '../../../ui/Panel'
 import { Radios } from '../../../ui/PanelForm'
 import { Tag } from '../../../ui/Tag'
 import { UrlText } from '../../../ui/UrlText'
-import type { ListKind, ListRow } from './config-model'
+import type { ListKind, ListPatch, ListRow } from './config-model'
 import type { Problem } from './validate'
 import { FieldMessages, counted, fieldAttrs, fieldStyles, problemsAt } from './EditorField'
 import styles from './ListsTable.module.css'
@@ -25,7 +25,11 @@ still apply.`; the row's `Block`, `Allow`, `Domains`, `Regex`, `AdBlock`, `Own a
 `Addresses for <url>`, where a second row with the same URL adds ` (2)` and a row with
 none says `empty URL`, so a row's name is always its own; `Empty: this list uses the group's addresses.`, `Use the group's answer`,
 `NXDOMAIN`, `These addresses`; `An allow list only has its URL.`; the count under the
-addresses.
+addresses; the details' field labels `URL` and `Note`, `Note for <url>` and `Saved in
+the config as a comment above this URL.`.
+
+A row's note is what the comments by its URL say (for #45, `config-model.ts`): under
+the URL in the row, always drawn, and a field of its own in the details.
 
 A row with a problem it may draw opens by itself, or the message would be in a closed
 row while the save bar counts it. It does not close again while it is being fixed:
@@ -57,7 +61,7 @@ function rowNames(rows: ListRow[]): string[] {
   })
 }
 
-type RowPatch = Partial<Pick<ListRow, 'url' | 'answer' | 'addresses'>>
+type RowPatch = ListPatch
 
 export function ListsTable({
   lists,
@@ -192,19 +196,40 @@ function Row({
           </Button>
         </span>
       </div>
+      {row.note.trim() !== '' && <p className={styles.note}>{row.note}</p>}
       {open && (
         <div className={styles.details}>
-          <div>
-            <Input
-              mono
-              aria-label={`URL of ${name}`}
-              className={fieldStyles.input}
-              value={row.url}
-              onChange={(e) => edit({ url: e.target.value })}
-              {...fieldAttrs(row.id, 'url', urlShown)}
-            />
-            <FieldMessages target={row.id} field="url" shown={urlShown} />
-          </div>
+          {/* Two text fields need telling apart: each has its label on screen, and the
+              name it goes by still says whose it is. */}
+          <Field label="URL" id={fieldAttrs(row.id, 'url', urlShown).id}>
+            {() => (
+              <>
+                <Input
+                  mono
+                  aria-label={`URL of ${name}`}
+                  className={fieldStyles.input}
+                  value={row.url}
+                  onChange={(e) => edit({ url: e.target.value })}
+                  {...fieldAttrs(row.id, 'url', urlShown)}
+                />
+                <FieldMessages target={row.id} field="url" shown={urlShown} />
+              </>
+            )}
+          </Field>
+          <Field label="Note">
+            {(id) => (
+              <>
+                <Input
+                  id={id}
+                  aria-label={`Note for ${name}`}
+                  className={fieldStyles.input}
+                  value={row.note}
+                  onChange={(e) => edit({ note: e.target.value })}
+                />
+                <p className={styles.help}>Saved in the config as a comment above this URL.</p>
+              </>
+            )}
+          </Field>
           {isBlock ? (
             <div className={styles.radios} role="radiogroup" aria-label={`Answer for ${name}`}>
               <Radios

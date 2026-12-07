@@ -9,12 +9,18 @@
   A config is refused, and only offered as JSON, when opening it could lose something
   or misread it. Every refusal names the line or the path. The words of the refusals
   are ours (the sentence around them is in the page that shows them):
-  `The config is empty.`, `Line N is not valid JSON: ...`, `Line N has a comment, which
-  this editor could not keep.`, `Line N has a trailing comma.`, `Line N repeats the key
-  ...`, `The config is not a JSON object.`, `<path> is missing.`, and the `<path> is
-  not ...` and `<path> has ...` sentences of readers below.
+  `The config is empty.`, `Line N is not valid JSON: ...`, `Line N has a comment between
+  a key and its value, which this editor could not keep.`, `Line N has a trailing
+  comma.`, `Line N repeats the key ...`, `The config is not a JSON object.`, `<path> is
+  missing.`, and the `<path> is not ...` and `<path> has ...` sentences of readers below.
+
+  Comments are the app's to allow (App.cs:47 skips them) and the tree keeps them
+  (json-tree.ts, for #45). The ones standing by a list URL are that row's `note`: one
+  line of text the editor shows and edits. Left as it was read, the comments go back
+  as they were written; a note that was typed is written as one `//` line above the
+  URL. Every other comment travels with what it stands by and is shown nowhere.
 */
-import { parseJson, stringifyJson, type JsonNode } from './json-tree'
+import { commentText, parseJson, stringifyJson, withComments, type Around, type JsonEntry, type JsonNode } from './json-tree'
 
 export type MapName = 'localEndPointGroupMap' | 'networkGroupMap'
 export type ListKind = 'blockListUrls' | 'regexBlockListUrls' | 'adblockListUrls' | 'allowListUrls' | 'regexAllowListUrls'
@@ -27,6 +33,8 @@ export interface ClientRow {
   groupId: string | null
   missingGroup: string | null
   loaded: boolean
+  /** The key it was read under, which is where its comments are. */
+  loadedKey?: string
 }
 
 export interface ListRow {
@@ -35,8 +43,12 @@ export interface ListRow {
   url: string
   answer: 'group' | 'nx' | 'addresses'
   addresses: string
+  /** What the comments by the URL say, on one line. Empty with none. */
+  note: string
   node: JsonNode | null
 }
+
+export type ListPatch = Partial<Pick<ListRow, 'url' | 'answer' | 'addresses' | 'note'>>
 
 export interface GroupModel {
   id: string
@@ -98,6 +110,17 @@ export function entryOf(obj: ObjectNode, key: string): JsonNode | undefined {
 
 function str(value: string): JsonNode {
   return { t: 'str', value, raw: JSON.stringify(value) }
+}
+
+/** The comments above a value and after it on its line, as the one line a note is. */
+function noteOf(around: Around): string {
+  return [...(around.lead ?? []), ...(around.trail ?? [])].map(commentText).filter((t) => t !== '').join(' ')
+}
+
+/* A note is one line: `//` ends at a line break, and the server's reader refuses a
+   U+2028 or U+2029 inside a comment. */
+function cleanNote(note: string): string {
+  return note.replace(/[\r\n\u2028\u2029]+/g, ' ').trim()
 }
 
 function readBool(obj: ObjectNode, key: string, path: string, fallback: boolean): boolean {
@@ -176,7 +199,7 @@ function readGroup(node: JsonNode, index: number, nextId: () => string): GroupMo
     if (value === undefined || value.t === 'null') continue
     if (value.t !== 'arr') throw new Refusal(`${listPath} is not a list.`, listPath)
     value.items.forEach((item, i) => {
-      lists.push({ id: nextId(), kind, node: item, ...readListEntry(item, kind, `${listPath}[${i}]`, inheritedNx(node)) })
+      lists.push({ id: nextId(), kind, node: item, note: noteOf(item), ...readListEntry(item, kind, `${listPath}[${i}]`, inheritedNx(node)) })
     })
   }
 
@@ -209,7 +232,7 @@ function readRows(root: ObjectNode, map: MapName, groups: GroupModel[], nextId: 
     if (entry.value.t !== 'str' && entry.value.t !== 'null') throw new Refusal(`${path} is not a group name.`, path)
     const name = entry.value.t === 'str' ? entry.value.value : ''
     const group = groups.find((g) => g.name === name)
-    return { id: nextId(), map, address: entry.key, groupId: group?.id ?? null, missingGroup: group === undefined ? name : null, loaded: true }
+    return { id: nextId(), map, address: entry.key, groupId: group?.id ?? null, missingGroup: group === undefined ? name : null, loaded: true, loadedKey: entry.key }
   })
 }
 
@@ -217,7 +240,7 @@ function parseFailure(result: Extract<ReturnType<typeof parseJson>, { ok: false 
   const where = `line ${result.line}`
   switch (result.code) {
     case 'comment':
-      return new Refusal(`Line ${result.line} has a comment, which this editor could not keep.`, where)
+      return new Refusal(`Line ${result.line} has a comment between a key and its value, which this editor could not keep.`, where)
     case 'trailing-comma':
       return new Refusal(`Line ${result.line} has a trailing comma.`, where)
     case 'duplicate-key':
@@ -264,7 +287,7 @@ export function openConfig(text: string | null): OpenResult {
    tree says, and a part that reads the same keeps its node. A rename therefore
    rewrites exactly the name and the rows bound to that group by id. */
 
-type Entry = ObjectNode['entries'][number]
+type Entry = JsonEntry
 
 function lineList(text: string): string[] {
   return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '')
@@ -276,22 +299,30 @@ function sameLines(a: string[], b: string[]): boolean {
 
 function setKey(obj: ObjectNode, key: string, value: JsonNode): ObjectNode {
   if (obj.entries.some((e) => e.key === key)) {
-    return { t: 'obj', entries: obj.entries.map((e) => (e.key === key ? { ...e, value } : e)) }
+    return { ...obj, entries: obj.entries.map((e) => (e.key === key ? { ...e, value } : e)) }
   }
-  return { t: 'obj', entries: [...obj.entries, { key, rawKey: JSON.stringify(key), value }] }
+  return { ...obj, entries: [...obj.entries, { key, rawKey: JSON.stringify(key), value }] }
+}
+
+/** A container rebuilt with new contents keeps the comments left before its close. */
+function tailOf(prev: JsonNode | undefined): { tail?: string[] } {
+  return prev !== undefined && (prev.t === 'arr' || prev.t === 'obj') && prev.tail !== undefined ? { tail: prev.tail } : {}
 }
 
 function nodeLines(node: JsonNode | undefined): string[] {
   return node !== undefined && node.t === 'arr' ? node.items.map((i) => (i.t === 'str' ? i.value : '')) : []
 }
 
-/** An array of text, keeping the node (so the spelling) of each value that stayed. */
+/** An array of text, keeping the node (so the spelling and the comments) of each
+    value that stayed. A value written twice gives each line its own node, in order. */
 function lineArray(values: string[], prev: JsonNode | undefined): JsonNode {
-  const kept = new Map<string, JsonNode>()
+  const kept = new Map<string, JsonNode[]>()
   if (prev !== undefined && prev.t === 'arr') {
-    for (const item of prev.items) if (item.t === 'str') kept.set(item.value, item)
+    for (const item of prev.items) {
+      if (item.t === 'str') kept.set(item.value, [...(kept.get(item.value) ?? []), item])
+    }
   }
-  return { t: 'arr', items: values.map((v) => kept.get(v) ?? str(v)) }
+  return { t: 'arr', items: values.map((v) => kept.get(v)?.shift() ?? str(v)), ...tailOf(prev) }
 }
 
 function patchLines(obj: ObjectNode, key: string, text: string): ObjectNode {
@@ -327,24 +358,39 @@ function inheritedNx(group: JsonNode): boolean {
   return value !== undefined && value.t === 'bool' ? value.value : GROUP_DEFAULTS.nxDomain
 }
 
-function listNode(row: ListRow, groupNx: boolean): JsonNode {
-  if (row.node === null) return freshListNode(row, str(row.url))
-  const was = readListEntry(row.node, row.kind, '', groupNx)
-  const addressesChanged = !sameLines(lineList(row.addresses), lineList(was.addresses))
-  if (row.url === was.url && row.answer === was.answer && !(row.answer === 'addresses' && addressesChanged)) return row.node
+/** The entry of a list as the row says, from the node it had without its comments. */
+function reshaped(row: ListRow, node: JsonNode, was: ReadRow, addressesChanged: boolean): JsonNode {
+  if (node.t === 'str') return freshListNode(row, row.url === was.url ? node : str(row.url))
 
-  if (row.node.t === 'str') return freshListNode(row, row.url === was.url ? row.node : str(row.url))
-
-  let out = row.node as ObjectNode
+  let out = node as ObjectNode
   if (row.url !== was.url) out = setKey(out, 'url', str(row.url))
   if (row.answer === 'group') {
     if (was.answer === 'group') return out
-    out = { t: 'obj', entries: out.entries.filter((e) => e.key !== 'blockAsNxDomain' && e.key !== 'blockingAddresses') }
+    out = { ...out, entries: out.entries.filter((e) => e.key !== 'blockAsNxDomain' && e.key !== 'blockingAddresses') }
     return out.entries.length === 1 && out.entries[0].key === 'url' ? out.entries[0].value : out
   }
   if (row.answer === 'nx') return was.answer === 'nx' ? out : setKey(out, 'blockAsNxDomain', { t: 'bool', value: true })
   if (was.answer !== 'addresses' || (addressesChanged && entryOf(out, 'blockAsNxDomain') === undefined)) out = setKey(out, 'blockAsNxDomain', { t: 'bool', value: false })
   return addressesChanged ? patchLines(out, 'blockingAddresses', row.addresses) : out
+}
+
+/* The comments by a list belong to its place in the array, whatever shape its entry
+   takes: they are taken off before the entry is reshaped and put back on the result.
+   A note left as it was read gives back the comments as they were written. */
+function listNode(row: ListRow, groupNx: boolean): JsonNode {
+  const note = cleanNote(row.note)
+  const typed = note === '' ? undefined : [`// ${note}`]
+  if (row.node === null) return withComments(freshListNode(row, str(row.url)), typed, undefined)
+
+  const sameNote = note === noteOf(row.node)
+  const was = readListEntry(row.node, row.kind, '', groupNx)
+  const addressesChanged = !sameLines(lineList(row.addresses), lineList(was.addresses))
+  const sameEntry = row.url === was.url && row.answer === was.answer && !(row.answer === 'addresses' && addressesChanged)
+  if (sameEntry && sameNote) return row.node
+
+  const bare = withComments(row.node, undefined, undefined)
+  const entry = sameEntry ? bare : reshaped(row, bare, was, addressesChanged)
+  return sameNote ? withComments(entry, row.node.lead, row.node.trail) : withComments(entry, typed, undefined)
 }
 
 function patchGroup(node: ObjectNode, g: GroupModel): ObjectNode {
@@ -360,7 +406,7 @@ function patchGroup(node: ObjectNode, g: GroupModel): ObjectNode {
     const prev = entryOf(node, kind)
     const items = prev !== undefined && prev.t === 'arr' ? prev.items : []
     const next = g.lists.filter((l) => l.kind === kind).map((row) => listNode(row, inheritedNx(node)))
-    if (next.length !== items.length || next.some((n, i) => n !== items[i])) out = setKey(out, kind, { t: 'arr', items: next })
+    if (next.length !== items.length || next.some((n, i) => n !== items[i])) out = setKey(out, kind, { t: 'arr', items: next, ...tailOf(prev) })
   }
   return out
 }
@@ -419,10 +465,13 @@ function patchMap(root: ObjectNode, map: MapName, m: EditorModel, note: (why: st
     if (target === null) note(`the row ${row.address} has no group`)
     const prev = byKey.get(row.address)
     if (prev !== undefined && target !== null && reference(prev.value) === target) return prev
-    return { key: row.address, rawKey: prev?.rawKey ?? JSON.stringify(row.address), value: target === null ? { t: 'null' } : str(target) }
+    /* A row whose address was typed again is still the row its comments stand by. */
+    const stoodBy = prev ?? (row.loadedKey !== undefined ? byKey.get(row.loadedKey) : undefined)
+    const written: Entry = { key: row.address, rawKey: prev?.rawKey ?? JSON.stringify(row.address), value: target === null ? { t: 'null' } : str(target) }
+    return withComments(written, stoodBy?.lead, stoodBy?.trail)
   })
   if (entries.length === old.length && entries.every((e, i) => e === old[i])) return root
-  return setKey(root, map, { t: 'obj', entries })
+  return setKey(root, map, { t: 'obj', entries, ...tailOf(value) })
 }
 
 function patchInteger(root: ObjectNode, key: string, text: string, fallback: string, note: (why: string) => void): ObjectNode {
@@ -446,7 +495,7 @@ function patchGroups(root: ObjectNode, m: EditorModel): ObjectNode {
   const items = loadedGroupNodes(root)
   const next = m.groups.map((g) => groupNode(root, g))
   if (next.length === items.length && next.every((n, i) => n === items[i])) return root
-  return setKey(root, 'groups', { t: 'arr', items: next })
+  return setKey(root, 'groups', { t: 'arr', items: next, ...tailOf(entryOf(root, 'groups')) })
 }
 
 function build(m: EditorModel): { root: JsonNode; invalid: string | null } {
@@ -579,15 +628,16 @@ function withLists(m: EditorModel, groupId: string, update: (lists: ListRow[]) =
 }
 
 export function addList(m: EditorModel, groupId: string, kind: ListKind, url: string): EditorModel {
-  const row: ListRow = { id: nextId(m), kind, url, answer: 'group', addresses: '', node: null }
+  const row: ListRow = { id: nextId(m), kind, url, answer: 'group', addresses: '', note: '', node: null }
   return withLists(m, groupId, (lists) => LIST_KINDS.flatMap((k) => [...lists.filter((l) => l.kind === k), ...(k === kind ? [row] : [])]))
 }
 
-export function setList(m: EditorModel, groupId: string, listId: string, patch: Partial<Pick<ListRow, 'url' | 'answer' | 'addresses'>>): EditorModel {
+export function setList(m: EditorModel, groupId: string, listId: string, patch: ListPatch): EditorModel {
   return withLists(m, groupId, (lists) => lists.map((l) => {
     if (l.id !== listId) return l
     /* An allow list has no answer of its own (App.cs:932, :937). */
-    return STRING_ONLY_KINDS.includes(l.kind) ? { ...l, ...(patch.url !== undefined ? { url: patch.url } : {}) } : { ...l, ...patch }
+    if (!STRING_ONLY_KINDS.includes(l.kind)) return { ...l, ...patch }
+    return { ...l, ...(patch.url !== undefined ? { url: patch.url } : {}), ...(patch.note !== undefined ? { note: patch.note } : {}) }
   }))
 }
 

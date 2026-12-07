@@ -12,6 +12,12 @@
 .kind { flex: none; width: calc(var(--s-11) * 2 + var(--s-7)); font-size: var(--t-4); font-weight: 600; }
 .word { flex: none; width: calc(var(--s-11) * 2 + var(--s-7)); font-size: var(--t-3); color: var(--mute); }
 .url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--t-3); color: var(--ink); }
+/*
+The note the row's comments carry, under its URL and starting on the URL's edge: the
+two fixed columns before it and their gaps. It is outside `.head`, so the kind, the
+URL and the buttons stay on one line in every row, with a note or without.
+*/
+.note { margin: 0 0 var(--s-2) calc((var(--s-11) * 2 + var(--s-7)) * 2 + var(--s-7) * 2); font-size: var(--t-3); line-height: 1.4; color: var(--mute); overflow-wrap: break-word; }
 .actions { flex: none; display: inline-flex; gap: var(--s-2); }
 
 .details { display: flex; flex-direction: column; gap: var(--s-7); margin-top: var(--s-7); padding: var(--s-8); border-radius: var(--r-3); background: var(--pan2); }
@@ -26,5 +32,6 @@
   .head { flex-wrap: wrap; row-gap: var(--s-3); }
   .kind, .word { width: auto; }
   .url { flex-basis: 100%; order: 5; white-space: normal; overflow-wrap: break-word; }
+  .note { margin-left: 0; margin-top: var(--s-2); }
   .actions { margin-left: auto; }
 }

@@ -18,7 +18,7 @@ function group(over: Partial<GroupModel> = {}): GroupModel {
   }
 }
 
-const list = (id: string): ListRow => ({ id, kind: 'blockListUrls', url: `https://x/${id}`, answer: 'group', addresses: '', node: null })
+const list = (id: string): ListRow => ({ id, kind: 'blockListUrls', url: `https://x/${id}`, answer: 'group', addresses: '', note: '', node: null })
 
 describe('groupSummary', () => {
   it('says blocking is off, whatever else the group holds', () => {

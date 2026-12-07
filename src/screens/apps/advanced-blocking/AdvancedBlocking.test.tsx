@@ -67,11 +67,19 @@ describe('what the page says', () => {
     expect(await saveButton()).toBeInTheDocument()
   })
 
-  it('refuses a config with comments and offers only the JSON', async () => {
-    server({ config: `// family\n${CONFIG}` })
+  it('refuses a config it could not write back and offers only the JSON', async () => {
+    server({ config: CONFIG.replace('"enableBlocking": true,', '"enableBlocking": true,,') })
     open()
     expect(await screen.findByText(/This config can only be edited as JSON\..*Nothing here has been changed\./)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  })
+
+  /* For #45: a config with comments used to be refused whole. */
+  it('opens a config with comments, and a list shows the one above its URL', async () => {
+    server({ config: CONFIG.replace('"blockListUrls": [],', '"blockListUrls": [\n// Steven Black, unified hosts\n"https://example.com/hosts"],') })
+    open()
+    expect(await screen.findByText('Steven Black, unified hosts')).toBeInTheDocument()
+    expect(await saveButton()).toBeInTheDocument()
   })
 
   it('explains that the app is separate from Blocking', async () => {

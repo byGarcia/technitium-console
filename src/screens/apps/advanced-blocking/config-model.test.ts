@@ -50,8 +50,8 @@ describe('openConfig refuses, and says where', () => {
     expect(r.where).toBe('line 3')
   })
 
-  it('comments', () => {
-    const r = refusal('{\n// note\n"groups":[],"networkGroupMap":{}}')
+  it('a comment between a key and its value', () => {
+    const r = refusal('{\n"groups": /* note */ [],"networkGroupMap":{}}')
     expect(r.reason).toMatch(/line 2/i)
     expect(r.reason).toMatch(/comment/i)
     expect(r.where).toBe('line 2')

@@ -7,6 +7,7 @@ import { Field } from '../../ui/Field'
 import { error, type AlertState } from './Apps'
 import styles from './Apps.module.css'
 import { Notifier } from '../../ui/Notifier'
+import { blankComments } from './json-comments'
 
 /*
 A replica of `modalAppConfig` (index.html:6255-6280) and `saveAppConfig`
@@ -115,14 +116,18 @@ Whether the config reads as JSON (deviation 17): a DNS app's `dnsApp.config` is 
 JSON file, and a missing comma only showed after Save, as the server's error. The
 line says so while typing. It only informs: Save sends the text as it is, valid
 or not, exactly as before. An empty file says nothing.
+
+Comments are not JSON and the stock apps read them all the same (`json-comments.ts`,
+for #45), so a file that is JSON once they are set aside says so, and that it has them.
 */
 function JsonState({ text }: { text: string }) {
   if (text.trim() === '') return null
-  const problem = jsonProblem(text)
+  const bare = blankComments(text)
+  const problem = jsonProblem(bare.text)
   if (problem == null) {
     return (
       <>
-        <span className={styles.dotOk} aria-hidden="true" /> Valid JSON
+        <span className={styles.dotOk} aria-hidden="true" /> {bare.found ? 'Valid JSON, with comments' : 'Valid JSON'}
       </>
     )
   }

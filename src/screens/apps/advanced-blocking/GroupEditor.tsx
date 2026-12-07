@@ -7,7 +7,7 @@ import { GroupRow, Row } from '../../../ui/Form'
 import { Icon } from '../../../ui/Icon'
 import { Panel, Body } from '../../../ui/Panel'
 import { Radios } from '../../../ui/PanelForm'
-import type { GroupModel, ListKind, ListRow, TextList } from './config-model'
+import type { GroupModel, ListKind, ListPatch, TextList } from './config-model'
 import type { Problem } from './validate'
 import { FieldMessages, counted, fieldAttrs, fieldStyles, problemsAt } from './EditorField'
 import { ListsTable } from './ListsTable'
@@ -66,7 +66,7 @@ export function GroupEditor({
   onDelete: () => void
   onShowClients: () => void
   onAddList: (kind: ListKind, url: string) => void
-  onChangeList: (listId: string, patch: Partial<Pick<ListRow, 'url' | 'answer' | 'addresses'>>) => void
+  onChangeList: (listId: string, patch: ListPatch) => void
   onRemoveList: (listId: string) => void
 }) {
   const [regexAsked, setRegexAsked] = useState(false)

@@ -56,6 +56,56 @@ describe('json-tree: what JSON.parse would lose', () => {
   })
 })
 
+/* For #45: the app's reader skips comments (App.cs:47), so a config may carry them,
+   and a save that dropped one, or moved it to another line's value, would be a loss. */
+describe('json-tree: comments go back beside what they stood by', () => {
+  const WRITTEN = [
+    '// before the document',
+    '{',
+    '  // above a member',
+    '  "a": 1, // after a member',
+    '  "list": [',
+    '    // above an item',
+    '    "x", /* after an item */',
+    '    /* two lines',
+    '       of block */',
+    '    "y" // after the last item',
+    '    // before the bracket closes',
+    '  ],',
+    '  "empty": [',
+    '    // nothing yet',
+    '  ],',
+    '  "slash": "// not a comment /* either */"',
+    '  // before the brace closes',
+    '}',
+    '/* after the document */',
+  ].join('\n')
+
+  it('writes a commented document back as it was', () => {
+    expect(roundTrip(WRITTEN)).toBe(WRITTEN)
+  })
+
+  it('reads the same values with the comments as without them', () => {
+    const bare = '{"a":1,"list":["x","y"],"empty":[],"slash":"// not a comment /* either */"}'
+    expect(JSON.parse(roundTrip(bare))).toEqual(JSON.parse(bare))
+    const root = tree(WRITTEN)
+    if (root.t !== 'obj') throw new Error('object expected')
+    expect(root.entries.map((e) => e.key)).toEqual(['a', 'list', 'empty', 'slash'])
+  })
+
+  it('keeps a comment on the line of what it follows, and one below it for what comes next', () => {
+    expect(roundTrip('["a" /* one */, // two\n// three\n"b"]')).toBe('[\n  "a", /* one */ // two\n  // three\n  "b"\n]')
+  })
+
+  it('never lets a line comment swallow what follows it', () => {
+    expect(roundTrip('["a" // one\n, /* two */ "b"]')).toBe('[\n  "a", // one\n  /* two */\n  "b"\n]')
+  })
+
+  it('takes CRLF line ends without leaving the CR inside the comment', () => {
+    expect(roundTrip('[\r\n// one\r\n1\r\n]')).toBe('[\n  // one\n  1\n]')
+  })
+})
+
 describe('json-tree: what it refuses', () => {
   function failure(text: string) {
     const r = parseJson(text)
@@ -63,11 +113,18 @@ describe('json-tree: what it refuses', () => {
     return r
   }
 
-  it('reports comments with their line', () => {
-    expect(failure('{\n// x\n"a":1}')).toMatchObject({ code: 'comment', line: 2 })
-    expect(failure('{"a":1\n\n/* x */}')).toMatchObject({ code: 'comment', line: 3 })
-    expect(failure('{"a":1}\n// after')).toMatchObject({ code: 'comment', line: 2 })
-    expect(failure('/* unterminated')).toMatchObject({ code: 'comment', line: 1 })
+  it('reports a comment between a key and its value, with its line', () => {
+    expect(failure('{\n"a" /* x */ :1}')).toMatchObject({ code: 'comment', line: 2 })
+    expect(failure('{"a":\n\n// x\n1}')).toMatchObject({ code: 'comment', line: 3 })
+  })
+
+  it('reports a comment that is never closed, and a slash that opens none', () => {
+    expect(failure('{"a":1}\n/* unterminated')).toMatchObject({ code: 'syntax', line: 2 })
+    expect(failure('[1, / 2]')).toMatchObject({ code: 'syntax', line: 1 })
+  })
+
+  it('still reports a trailing comma with a comment after it', () => {
+    expect(failure('[1, // one\n]')).toMatchObject({ code: 'trailing-comma', line: 1 })
   })
 
   it('does not take a slash inside a string for a comment', () => {
@@ -170,7 +227,8 @@ describe('json-tree: agrees with JSON.parse', () => {
       }
       const r = parseJson(t)
       if (!parsed.ok) {
-        expect(r.ok, t).toBe(false)
+        /* Only a comment makes this reader take what JSON.parse refuses. */
+        if (r.ok) expect(t).toMatch(/\/[/*]/)
       } else if (r.ok) {
         accepted++
         expect(JSON.parse(stringifyJson(r.root)), t).toEqual(parsed.v)

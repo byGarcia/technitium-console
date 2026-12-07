@@ -9,7 +9,7 @@ import { ListsTable } from './ListsTable'
 let next = 0
 function row(kind: ListKind, url: string, over: Partial<ListRow> = {}): ListRow {
   next += 1
-  return { id: `l${next}`, kind, url, answer: 'group', addresses: '', node: null, ...over }
+  return { id: `l${next}`, kind, url, answer: 'group', addresses: '', note: '', node: null, ...over }
 }
 
 function problem(target: string, field: string, severity: Problem['severity'], message = `${field} is wrong`): Problem {
@@ -160,6 +160,18 @@ describe('Details', () => {
     await u.click(screen.getByRole('button', { name: `Details for ${URL_A}` }))
     fireEvent.change(screen.getByLabelText(`URL of ${URL_A}`), { target: { value: URL_B } })
     expect(onChangeList).toHaveBeenCalledWith(r.id, { url: URL_B })
+  })
+
+  /* For #45: the comment by a URL says what the list is, which the URL often does not. */
+  it('shows the note of a row under its URL, and edits it through a patch, for an allow list too', async () => {
+    const u = userEvent.setup()
+    const r = row('allowListUrls', URL_A, { note: 'School sites' })
+    const { onChangeList } = draw([r, row('blockListUrls', URL_B)])
+    expect(screen.getByText('School sites')).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: `Details for ${URL_A}` }))
+    expect(screen.getByLabelText(`Note for ${URL_A}`)).toHaveValue('School sites')
+    fireEvent.change(screen.getByLabelText(`Note for ${URL_A}`), { target: { value: 'Homework' } })
+    expect(onChangeList).toHaveBeenCalledWith(r.id, { note: 'Homework' })
   })
 
   for (const kind of ['blockListUrls', 'regexBlockListUrls', 'adblockListUrls'] as const) {

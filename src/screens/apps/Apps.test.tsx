@@ -574,6 +574,20 @@ describe('Apps: the redrawn table and dialogs (deviation 17)', () => {
     expect(save.mock.calls[0][2]).toBe('{ "a": 1 },')
   })
 
+  /* For #45: the stock apps skip comments, and the line called such a file not valid. */
+  it('App Config takes a file with comments for the JSON it is, and a slash in a string for text', async () => {
+    withApps([UP_TO_DATE])
+    const config = '{\n  // what it is for\n  "a": "http://x/*y", /* and\n  this */ "b": 1\n}'
+    vi.spyOn(api, 'getAppConfig').mockResolvedValue({ kind: 'ok', data: { status: 'ok', response: { config } } } as never)
+    render(<Apps token="t" />)
+    await screen.findByRole('row', { name: 'What Is My Dns' })
+    await userEvent.click(card('What Is My Dns').getByRole('button', { name: 'Config' }))
+    const editor = await screen.findByLabelText('Config File')
+    expect(screen.getByText('Valid JSON, with comments')).toBeInTheDocument()
+    await userEvent.type(editor, ' /* never closed')
+    expect(screen.getByText(/^Not valid JSON/)).toBeInTheDocument()
+  })
+
   it('the zip file field is still the file input its label names', async () => {
     withApps([UP_TO_DATE])
     render(<Apps token="t" />)
