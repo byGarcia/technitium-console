@@ -35,6 +35,7 @@ import { UrlText } from '../../ui/UrlText'
 import { ThisServerName } from '../../ui/ClusterNodeSelect'
 import { fromNow, minuteStamp } from '../../lib/dates'
 import { changeText, keepReading, lastUpdateOf, readReadings, type Reading } from './list-history'
+import { sizeOf, sizeReadText, useListSizes, type ListSize } from './list-sizes'
 import { ListsOnNodes } from './ListsOnNodes'
 import type { ClusterNode } from '../../ui/ClusterNodeSelect'
 
@@ -315,9 +316,15 @@ function ListRow({
   onUp,
   onDown,
   onRemove,
+  size,
+  withSizes,
 }: {
   line: ListLine & { kind: 'block' | 'allow' }
   name: string | null
+  /** What the server's log says the list holds (`list-sizes.ts`), when it says. */
+  size: ListSize | undefined
+  /** Whether the table has its `Domains` column: it has once any list has a size. */
+  withSizes: boolean
   off: boolean
   modifyNeed: string | undefined
   canUp: boolean
@@ -360,6 +367,11 @@ function ListRow({
             {KIND_LABEL[l.kind]}
           </span>
         </td>
+        {withSizes && (
+          <td className={`${tbl.number} ${styles.sizeCell} ${faded ?? ''}`}>
+            {size != null ? size.count.toLocaleString('en-US') : '—'}
+          </td>
+        )}
         <td className={`${faded ?? ''} ${styles.kindCell}`}>
           <span className={`${styles.kind} ${KIND_CLASS[l.kind]}`}>
             <Icon name={KIND_ICON[l.kind]} size={14} />
@@ -391,13 +403,25 @@ function ListRow({
       </tr>
       {open && (
         <tr id={detail} className={tbl.detailRow}>
-          <td colSpan={4}>
+          <td colSpan={withSizes ? 5 : 4}>
             <dl className={styles.details}>
               {name != null && (
                 <div>
                   <dt>Name</dt>
                   <dd>{name}</dd>
                 </div>
+              )}
+              {size != null && (
+                <>
+                  <div>
+                    <dt>Domains</dt>
+                    <dd>{size.count.toLocaleString('en-US')}</dd>
+                  </div>
+                  <div>
+                    <dt>Last read</dt>
+                    <dd>{sizeReadText(size)}</dd>
+                  </div>
+                </>
               )}
               <div className={styles.detailWide}>
                 <dt>List URL</dt>
@@ -557,6 +581,18 @@ export function BlockLists({
   useEffect(() => {
     void readCounts()
   }, [readCounts])
+
+  /* What each list holds, from the server's log (deviation 57, `list-sizes.ts`): for
+     the lists the server has, switched on, and read again when it reloads them. */
+  const sizes = useListSizes(
+    token,
+    'server',
+    (saved ?? []).flatMap((l) => (l.kind !== 'comment' && l.enabled && l.url != null ? [l.url] : [])),
+    viewNeed == null && missing(permissions, 'Logs.canView') == null,
+    countsRead,
+  )
+  const withSizes = lines.some((l) => l.kind !== 'comment' && l.enabled && sizeOf(sizes, 'server', l.url) != null)
+  const span = withSizes ? 5 : 4
 
   /* The wait described at POLL_MS: armed by a Save or an Update Now. Until it ends the
      next-update line keeps what the action left there ("Updating Now" after Update
@@ -745,7 +781,7 @@ export function BlockLists({
   function headingRow(key: string, name: string, count: number, controls: ReactNode) {
     return (
       <tr key={key} className={styles.groupRow}>
-        <th colSpan={4} scope="colgroup">
+        <th colSpan={span} scope="colgroup">
           <div className={styles.groupHead}>
             <span className={styles.groupName}>{name}</span>
             <span className={styles.groupCount}>{plural(count, 'list', 'lists')}</span>
@@ -769,7 +805,7 @@ export function BlockLists({
       rows.push(
         edit != null && edit.group === g ? (
           <tr key={`H:${g}`} className={styles.groupRow}>
-            <th colSpan={4} scope="colgroup">
+            <th colSpan={span} scope="colgroup">
               <HeadingEditor
                 editing={edit}
                 verb="Rename"
@@ -805,6 +841,8 @@ export function BlockLists({
         key={`L:${id}:${n}`}
         line={l as ListLine & { kind: 'block' | 'allow' }}
         name={name}
+        size={l.enabled ? sizeOf(sizes, 'server', l.url) : undefined}
+        withSizes={withSizes}
         off={off}
         modifyNeed={modifyNeed}
         canUp={canMove(lines, i, -1)}
@@ -819,7 +857,7 @@ export function BlockLists({
   if (edit != null && edit.group === 'new') {
     rows.push(
       <tr key="H:new" className={styles.groupRow}>
-        <th colSpan={4} scope="colgroup">
+        <th colSpan={span} scope="colgroup">
           <HeadingEditor
             editing={edit}
             verb="Add group"
@@ -1029,13 +1067,14 @@ export function BlockLists({
                   <>
                     <th className={styles.switchCell}>Enabled</th>
                     <th>List</th>
+                    {withSizes && <th className={styles.sizeCell}>Domains</th>}
                     <th className={styles.kindCell}>Type</th>
                     <th className={tbl.actionsCell}><ExpandAll /></th>
                   </>
                 }
                 isEmpty={lines.length === 0 && edit?.group !== 'new'}
                 emptyText="No lists"
-                columns={4}
+                columns={span}
               >
                 {rows}
               </Table>

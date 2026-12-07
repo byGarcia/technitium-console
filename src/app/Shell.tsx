@@ -873,6 +873,7 @@ export function Shell({
             token={session.token}
             nodes={session.info?.clusterNodes ?? []}
             clusterInitialised={session.info?.clusterInitialized === true}
+            canReadLogs={permissions?.Logs?.canView !== false}
           />
         ) : current?.id === 'apps' ? (
           <Apps

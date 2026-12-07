@@ -37,6 +37,11 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   those chevrons that opens them all, and closes them all once they are open: Query Logs, the
   block lists, DHCP scopes and leases, Cache, Apps, the Administration tables and the lists of
   the Advanced Blocking editor.
+- **How many domains each list holds.** Blocking › Lists has a `Domains` column, and each list of
+  the Advanced Blocking editor shows its count, with the time the server last read the list in
+  the row's details. The server only writes that figure in its log, so the console reads the
+  recent log for it: it needs the Logs permission and logging switched on, and a list the server
+  has not read in the last two weeks shows no figure.
 
 ### Fixed
 

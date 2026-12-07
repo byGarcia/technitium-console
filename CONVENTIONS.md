@@ -2406,6 +2406,29 @@ contract and SECURITY.md.
     A new table with a `Details` chevron takes it too: `useDetails()` in the row and `ExpandAll`
     in the header cell. Its words, OURS: `Expand all` and `Collapse all`.
 
+57. **What each list holds, read from the server's log** (Adrián's decision, 2026-12-07, asked for
+    in #45; `screens/blocking/list-sizes.ts`). Upstream shows one total for all the lists and no
+    figure per list, and no endpoint answers one. The server writes it in its log each time it
+    reads a list (BlockListZoneManager.cs:463; Apps/AdvancedBlockingApp/App.cs:1452, 1540 and
+    1676). Blocking › Lists draws it in a `Domains` column, and the Lists panel of the Advanced
+    Blocking editor at the end of each row; both say when it was read in the row's details. Its
+    limits, and crossing one is a bug:
+    - **the read is bounded.** `logs/list`, then `logs/download` for the newest days first: at
+      most 14 files, the first 2 MB of each and 8 MB in all, stopping once every list has its
+      line. It is kept for five minutes while the console stays open, and read again after a Save
+      or an Update Now;
+    - **partial by design.** A list is read at startup and when its file changes at the origin,
+      so one with no line in what was read has no figure: an em dash in the column, nothing in
+      the editor. The column is only drawn once one list has a figure;
+    - **never without its time.** The figure's date is in the row's details: the console's own
+      date and age for a `UTC` stamp, the stamp as written and `server time` for a `Local` one,
+      which carries no offset;
+    - **it is free text, not an API.** A release that words the line differently draws no figure,
+      and nothing else changes;
+    - **only with `Logs.View`**, and only for a list that is saved and switched on. Without the
+      permission or with logging off, the screen is the one it was and nothing is said.
+    Its words, OURS: `Domains`, `Last read`, `server time`, `N domains` and `N patterns`.
+
 ## Four constraints the server imposes
 
 These are not preferences: break them and the console works in development and

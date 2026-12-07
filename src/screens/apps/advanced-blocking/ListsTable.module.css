@@ -19,6 +19,9 @@ URL and the buttons stay on one line in every row, with a note or without.
 */
 .note { margin: 0 0 var(--s-2) calc((var(--s-11) * 2 + var(--s-7)) * 2 + var(--s-7) * 2); font-size: var(--t-3); line-height: 1.4; color: var(--mute); overflow-wrap: break-word; }
 .actions { flex: none; display: inline-flex; gap: var(--s-2); }
+/* What the list holds (deviation 57): a figure, so its digits are fixed-width and
+   the rows' figures can be read one against the other. */
+.size { flex: none; font-size: var(--t-3); font-variant-numeric: tabular-nums; color: var(--mute); white-space: nowrap; }
 
 .details { display: flex; flex-direction: column; gap: var(--s-7); margin-top: var(--s-7); padding: var(--s-8); border-radius: var(--r-3); background: var(--pan2); }
 /* The whole URL has to be readable while it is edited. */

@@ -71,6 +71,13 @@ growing the table.
 */
 .switchCell { width: 1%; }
 .listCell { width: 100%; max-width: 0; }
+/*
+`Domains` (deviation 57, `list-sizes.ts`): what the server's log says each list
+holds. A number, so it aligns right as `ui/Table`'s `.number` does, and its header
+with it: `.table thead th` aligns left and is as specific as a class and two types.
+*/
+.sizeCell { width: 1%; white-space: nowrap; }
+table thead th.sizeCell { text-align: right; }
 .line { display: flex; align-items: baseline; gap: var(--s-5); min-width: 0; white-space: nowrap; }
 .name { flex: none; font-weight: 600; color: var(--ink); }
 .url,
@@ -111,6 +118,8 @@ line keeps the width the four row controls leave it.
 */
 @media (max-width: 560px) {
   .kindCell { display: none; }
+  /* The figure stays in the row's Details, with the time it was read. */
+  .sizeCell { display: none; }
   .kindInline { display: inline-flex; margin-top: var(--s-2); }
   .line { flex-wrap: wrap; row-gap: 0; }
   .urlAfter { flex-basis: 100%; }

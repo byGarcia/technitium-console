@@ -1,4 +1,5 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useContext, useState, type KeyboardEvent } from 'react'
+import { ListSizesContext, sizeOf, sizeReadText, sizeText } from '../../blocking/list-sizes'
 import { Button } from '../../../ui/Button'
 import { CodeArea } from '../../../ui/CodeArea'
 import { ExpandAll, ExpandGroup, useDetails } from '../../../ui/ExpandAll'
@@ -172,6 +173,9 @@ function Row({
   /* Open because it was asked for, by its chevron or by the panel's `Expand all`,
      or held open by a message one of its fields has to show. */
   const [open, setAsked] = useDetails({ held: urlShown.length > 0 || addressesShown.length > 0 })
+  /* What the server's log says the list holds (deviation 57, `blocking/list-sizes.ts`):
+     for the URL as it is saved, so a row whose URL is being edited shows none. */
+  const size = sizeOf(useContext(ListSizesContext), 'app', row.url)
 
   /* Normally only for `These addresses`, and for anything a message has to be drawn
      under: a problem on a field that is not there is a problem nobody can see. */
@@ -194,6 +198,7 @@ function Row({
           {row.url.trim() === '' ? 'Empty URL' : <UrlText url={row.url} />}
         </span>
         {row.answer !== 'group' && <Tag>Own answer</Tag>}
+        {size != null && <span className={styles.size}>{sizeText(size)}</span>}
         <span className={styles.actions}>
           <Button size="sm" icon aria-label={`Remove ${name}`} onClick={onRemove}>
             <Icon name="trash" size={14} />
@@ -237,6 +242,9 @@ function Row({
               </>
             )}
           </Field>
+          {size != null && (
+            <p className={styles.help}>{`Last read ${sizeReadText(size)}: ${sizeText(size)}.`}</p>
+          )}
           {isBlock ? (
             <div className={styles.radios} role="radiogroup" aria-label={`Answer for ${name}`}>
               <Radios

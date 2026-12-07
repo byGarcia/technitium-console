@@ -15,6 +15,7 @@ import { useSectionInView } from '../../../ui/useSectionInView'
 import { primaryNodeName, type ClusterNode } from '../../../ui/ClusterNodeSelect'
 import { AppConfig } from '../AppConfig'
 import { error, type AlertState } from '../Apps'
+import { ListSizesContext, useListSizes } from '../../blocking/list-sizes'
 import { ClientsTable } from './ClientsTable'
 import {
   addGroup,
@@ -84,11 +85,14 @@ export function AdvancedBlocking({
   token,
   nodes = [],
   clusterInitialised = false,
+  canReadLogs = false,
 }: {
   token: string | null
   /** The session's cluster nodes: every read of the config goes to the primary. */
   nodes?: ClusterNode[]
   clusterInitialised?: boolean
+  /** `Logs.View`: what each list holds is read from the server's log (deviation 57). */
+  canReadLogs?: boolean
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
   const [model, setModel] = useState<EditorModel | null>(null)
@@ -206,6 +210,17 @@ export function AdvancedBlocking({
     title: 'App Config Saved!',
     text: `The DNS application '${name}' config was saved and reloaded successfully.`,
   })
+
+  /* What each list holds, from the server's log (deviation 57, `blocking/list-sizes.ts`):
+     asked for the lists of the config as it was saved, so typing a URL asks nothing. */
+  const savedText = phase.kind === 'editable' ? phase.text : ''
+  const savedUrls = useMemo(() => {
+    if (savedText === '') return []
+    const opened = openConfig(savedText)
+    if (opened.kind !== 'editable') return []
+    return opened.model.groups.flatMap((g) => g.lists.map((l) => l.url)).filter((u) => u.trim() !== '')
+  }, [savedText])
+  const sizes = useListSizes(token, 'app', savedUrls, canReadLogs)
 
   /** Reads the config again; nothing can be edited until the answer is in. */
   async function reload() {
@@ -414,23 +429,25 @@ export function AdvancedBlocking({
             />
           </section>
 
-          {model.groups.map((g) => (
-            <section key={g.id} id={sectionId(g.id)} className={styles.section}>
-              <GroupEditor
-                key={g.id}
-                group={g}
-                clients={model.rows.filter((r) => r.groupId === g.id && r.address !== '').map((r) => r.address)}
-                problems={problems}
-                showProblems={showProblems}
-                onChange={(patch) => setModel((m) => (m == null ? m : setGroup(m, g.id, patch)))}
-                onDelete={() => setPendingDelete(g.id)}
-                onShowClients={() => setScrollTo(sectionId('clients'))}
-                onAddList={(kind, url) => setModel((m) => (m == null ? m : addList(m, g.id, kind, url)))}
-                onChangeList={(listId, patch) => setModel((m) => (m == null ? m : setList(m, g.id, listId, patch)))}
-                onRemoveList={(listId) => setModel((m) => (m == null ? m : removeList(m, g.id, listId)))}
-              />
-            </section>
-          ))}
+          <ListSizesContext.Provider value={sizes}>
+            {model.groups.map((g) => (
+              <section key={g.id} id={sectionId(g.id)} className={styles.section}>
+                <GroupEditor
+                  key={g.id}
+                  group={g}
+                  clients={model.rows.filter((r) => r.groupId === g.id && r.address !== '').map((r) => r.address)}
+                  problems={problems}
+                  showProblems={showProblems}
+                  onChange={(patch) => setModel((m) => (m == null ? m : setGroup(m, g.id, patch)))}
+                  onDelete={() => setPendingDelete(g.id)}
+                  onShowClients={() => setScrollTo(sectionId('clients'))}
+                  onAddList={(kind, url) => setModel((m) => (m == null ? m : addList(m, g.id, kind, url)))}
+                  onChangeList={(listId, patch) => setModel((m) => (m == null ? m : setList(m, g.id, listId, patch)))}
+                  onRemoveList={(listId) => setModel((m) => (m == null ? m : removeList(m, g.id, listId)))}
+                />
+              </section>
+            ))}
+          </ListSizesContext.Provider>
 
           <section id={sectionId('general')} className={styles.section}>
             <GeneralPanel
