@@ -45,6 +45,7 @@ import styles from './DnssecProperties.module.css'
 import { Tag } from '../../../ui/Tag'
 import { External } from '../../../ui/External'
 import { RFC_NSEC3_ITERATIONS, RFC_NSEC3_SALT } from '../references'
+import { ExpandAll, useDetails } from '../../../ui/ExpandAll'
 import { RowAction, Th, useSort, type Keys, Table } from '../../../ui/Table'
 import { noticeFromFailure } from '../../../lib/notice'
 import { Notifier } from '../../../ui/Notifier'
@@ -366,7 +367,7 @@ export function DnssecProperties({
                   <Th field="changed" sort={sort} onSort={toggle}>
                     State Changed
                   </Th>
-                  <th className={tbl.actionsCell} />
+                  <th className={tbl.actionsCell}><ExpandAll /></th>
                 </>
               }
             >
@@ -822,7 +823,7 @@ function KeyRow({
   onRetire: () => void
 }) {
   const a = keyActions(k)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   /* The date the key moves on, when the server gives one: `ready by` wins, as
      upstream writes only one of the two (zone.js:6890-6900). */

@@ -5,6 +5,7 @@ import { rdataEntries, extras, meta, splitTtl, type Entry } from './record'
 import { dnssecTone, isStale } from './cache-facts'
 import { recordColour } from '../zones/zone-colours'
 import tbl from '../../ui/Table.module.css'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Table } from '../../ui/Table'
 import styles from './Lists.module.css'
 
@@ -120,7 +121,7 @@ Details, which opens a line under it. Nothing is dropped: it is the same text th
 two-line row wrote, and the glue and RRSIG blocks its two buttons opened.
 */
 function CompactRow({ r, node, withDnssec }: { r: DnsRecord; node: string; withDnssec: boolean }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const extra = extras(r)
   const name = r.nameIdn ?? r.name
   const differentName = r.name !== node && name !== node
@@ -201,8 +202,8 @@ export function ResourceRecords({
           <th style={{ width: 150 }}>TTL</th>
           <th>Data</th>
           {withDnssec && <th style={{ width: 120 }}>DNSSEC</th>}
-          <th style={{ width: 56 }}>
-            <span className="sr-only" />
+          <th className={tbl.actionsCell} style={{ width: 56 }}>
+            <ExpandAll />
           </th>
         </>
       }

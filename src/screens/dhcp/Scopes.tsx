@@ -19,6 +19,7 @@ import { Failure, Loading } from '../../ui/Empty'
 import { Tag } from '../../ui/Tag'
 import tbl from '../../ui/Table.module.css'
 import styles from './Dhcp.module.css'
+import { ExpandAllButton } from '../../ui/ExpandAll'
 import { RowAction, Th, useSort, type Keys, Table } from '../../ui/Table'
 import { Menu } from '../../ui/Menu'
 import { noticeFromFailure } from '../../lib/notice'
@@ -361,6 +362,9 @@ export function Scopes({
     else void enable(s.name, s.node)
   }
 
+  /* `Expand all` (`ui/ExpandAll`) answers for the scopes on screen. */
+  const allOpen = visibleScopes.length > 0 && visibleScopes.every((s) => open.has(scopeKey(s)))
+
   function toggleOpen(name: string) {
     setOpen((prev) => {
       const next = new Set(prev)
@@ -516,7 +520,13 @@ export function Scopes({
                   <Th field="interface" sort={sort} onSort={toggle}>Interface</Th>
                   <Th field="leases" sort={sort} onSort={toggle}>Leases</Th>
                   <th>Status</th>
-                  <th className={tbl.actionsCell} />
+                  <th className={tbl.actionsCell}>
+                    <ExpandAllButton
+                      allOpen={allOpen}
+                      disabled={visibleScopes.length === 0}
+                      onPress={() => setOpen(allOpen ? new Set() : new Set(visibleScopes.map(scopeKey)))}
+                    />
+                  </th>
                 </>
               }
               isEmpty={visibleScopes.length === 0}

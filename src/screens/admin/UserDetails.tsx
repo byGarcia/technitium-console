@@ -27,6 +27,7 @@ import tbl from '../../ui/Table.module.css'
 import lists from './AdminLists.module.css'
 import { sessionKind } from '../profile/profile'
 import { DialogBlock, DialogForm, DialogPair, DialogSection, dialogForm as df } from '../../ui/DialogForm'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Th, useSort, type Keys, Table } from '../../ui/Table'
 import { Notifier } from '../../ui/Notifier'
 import { Menu } from '../../ui/Menu'
@@ -317,7 +318,7 @@ export function UserDetails({ open, username, token, cluster, onClose, onSaved, 
                       <Th field="session" sort={sort} onSort={toggle}>Session</Th>
                       <Th field="lastSeen" sort={sort} onSort={toggle}>Last Seen</Th>
                       <Th field="address" sort={sort} onSort={toggle}>Remote Address</Th>
-                      <th className={tbl.actionsCell} />
+                      <th className={tbl.actionsCell}><ExpandAll after={1} /></th>
                     </>
                   }
                 >
@@ -354,7 +355,7 @@ as upstream's dropdown (`deleteUserSession`): in a console with no undo it keeps
 the friction the rule asks for.
 */
 function SessionLine({ s, onDelete }: { s: AdminSession; onDelete: () => void }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   const k = sessionKind(s.type)
   return (

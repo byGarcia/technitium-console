@@ -17,6 +17,7 @@ import { InstallApp } from './InstallApp'
 import { StoreApps } from './StoreApps'
 import { UpdateApp } from './UpdateApp'
 import { Empty, Failure, Loading } from '../../ui/Empty'
+import { ExpandAll } from '../../ui/ExpandAll'
 import { Table, Th, useSort } from '../../ui/Table'
 import tbl from '../../ui/Table.module.css'
 import { DataFoot, DataTable, End, Grow } from '../../ui/DataTable'
@@ -285,7 +286,7 @@ export function Apps({
                   <>
                     <Th field="name" sort={sort} onSort={toggle}>Installed Apps</Th>
                     <th className={styles.kindHead}>Kind</th>
-                    <th className={tbl.actionsCell} />
+                    <th className={tbl.actionsCell}><ExpandAll /></th>
                   </>
                 }
                 isEmpty={sortedApps.length === 0}

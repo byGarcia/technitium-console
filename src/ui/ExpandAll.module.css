@@ -1,0 +1,76 @@
+/*
+`Expand all` / `Collapse all` (`ExpandAll.tsx`).
+
+In a table it stands in the header cell over the rows' chevrons, and its box is a
+row action's box: the same 1 px of border (transparent here) and the same side
+padding around the same 15 px sign, so the double chevron and the chevrons under
+it share one axis.
+
+It is quiet at rest, in the header's own colour, and takes the ink and a veil
+under the pointer, as a row action does. The header row has one height for every
+table (`--row-header`), so the button is drawn taller than the line it sits on and
+gives the difference back with a negative margin; `.hitArea` widens what a finger
+can reach without drawing anything.
+*/
+.all {
+  composes: hitArea from './interaction.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  vertical-align: middle;
+  height: 24px;
+  margin-block: -4px;
+  padding: 0 var(--s-6);
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--mute);
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.all:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--hover-strong);
+}
+
+.all:focus-visible {
+  outline: var(--focus);
+  outline-offset: 1px;
+}
+
+.all:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+/* Closed and open are the SAME sign turned, as the sort arrow is: it turns on the
+   press instead of jumping, and points where the rows' own chevrons point. */
+.turns svg { transition: transform var(--t-fast); }
+.turns[data-open='true'] svg { transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .all,
+  .turns svg { transition: none; }
+}
+
+/*
+Where the rows' chevron is not the last of their actions (a `⋮` menu follows it in
+the Administration tables), the button steps in by that many actions, each one a
+sign, its two paddings and the divider before it, so it still stands over the
+chevrons and not over the menus.
+*/
+.all[data-after] { margin-right: calc(var(--after) * (15px + var(--s-6) * 2 + 1px)); }
+
+/* The name beside the sign where the table is blocks: the header is a strip there,
+   with no column to stand over, and a phone has no tooltip. It is drawn from the
+   button's own name and is not a node (see `ExpandAll.tsx`). */
+[data-stacked] .all::before {
+  content: attr(aria-label);
+  /* After the sign; `::after` is the hit area's. */
+  order: 1;
+}
+[data-stacked] .all[data-after] { margin-right: 0; }

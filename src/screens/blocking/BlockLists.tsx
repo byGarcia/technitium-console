@@ -7,6 +7,7 @@ import { loadQuickList, type QuickEntry } from '../../lib/quick-lists'
 import { nextUpdateText } from '../settings/panes/Blocking'
 import { SectionHeader } from '../../ui/SectionHeader'
 import { Panel, Body } from '../../ui/Panel'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Table } from '../../ui/Table'
 import tbl from '../../ui/Table.module.css'
 import { DataTable, DataFoot, End } from '../../ui/DataTable'
@@ -326,7 +327,7 @@ function ListRow({
   onDown: () => void
   onRemove: () => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   const l = line
   const faded = !l.enabled ? styles.off : undefined
@@ -1029,7 +1030,7 @@ export function BlockLists({
                     <th className={styles.switchCell}>Enabled</th>
                     <th>List</th>
                     <th className={styles.kindCell}>Type</th>
-                    <th className={tbl.actionsCell} />
+                    <th className={tbl.actionsCell}><ExpandAll /></th>
                   </>
                 }
                 isEmpty={lines.length === 0 && edit?.group !== 'new'}

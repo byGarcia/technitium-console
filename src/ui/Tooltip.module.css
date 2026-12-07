@@ -30,6 +30,11 @@ the modal's own chrome.
   color: var(--ink);
   font-size: var(--t-3);
   line-height: 1.45;
+  /* Its own voice wherever its trigger stands: inside a table's header it came
+     out in the header's capitals, tracking and weight (`ui/ExpandAll`). */
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
   box-shadow: var(--e-2);
   /* It never takes the pointer: if it did, entering the bubble would fire the
      trigger's `mouseleave` and the two would fight over who is open. */

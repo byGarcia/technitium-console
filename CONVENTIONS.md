@@ -2391,6 +2391,21 @@ contract and SECURITY.md.
     - **the instants sent are the same.** A From or To typed in the chosen zone is sent as the
       instant it names in that zone, so the server is asked for the span that was read on screen.
 
+56. **`Expand all` and `Collapse all`** (Adrián's decision, 2026-12-07, asked for in #45;
+    `ui/ExpandAll.tsx`). Upstream has no row that folds, so it has nothing to open at once. Every
+    table whose rows fold their secondary fields under a `Details` chevron carries one button in
+    the header cell over those chevrons, and the Lists panel of the Advanced Blocking editor
+    carries it in its header, with its name written. Its limits, and crossing one is a bug:
+    - **it is the interface and nothing else.** No call is made and nothing is kept: a reload
+      starts with every row closed, as before;
+    - **the row's own chevron is untouched.** The button is a second way to press them all;
+    - **it says what it will do.** `Collapse all` only while every row is open, `Expand all`
+      otherwise, a table half open included. A row that arrives after a press (the next page, a
+      refresh) starts as that press left the others;
+    - **disabled, never hidden**, in a table with no row to open.
+    A new table with a `Details` chevron takes it too: `useDetails()` in the row and `ExpandAll`
+    in the header cell. Its words, OURS: `Expand all` and `Collapse all`.
+
 ## Four constraints the server imposes
 
 These are not preferences: break them and the console works in development and

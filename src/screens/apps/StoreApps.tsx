@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { downloadAndInstall, downloadAndUpdate, listStoreApps, uninstallApp, type StoreApp } from '../../api/apps'
 import { Button } from '../../ui/Button'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Table, Th, useSort } from '../../ui/Table'
 import tbl from '../../ui/Table.module.css'
 import { Dialog } from '../../ui/Dialog'
@@ -199,7 +200,7 @@ export function StoreApps({
               <>
                 <Th field="name" sort={sort} onSort={toggle}>Store Apps</Th>
                 <th className={styles.sizeHead}>Size</th>
-                <th className={tbl.actionsCell} />
+                <th className={tbl.actionsCell}><ExpandAll /></th>
               </>
             }
             isEmpty={sorted.length === 0}
@@ -255,7 +256,7 @@ function StoreRow({
   const hasUpdate = app.installed && app.updateAvailable === true
   // apps.js:164. Installed shows ITS version; not installed, the store's.
   const version = app.installed ? (app.installedVersion ?? app.version) : app.version
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   return (
     <>

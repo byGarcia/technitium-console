@@ -6,6 +6,7 @@ import { appsWithQueryLogs } from '../logs/QueryLogs'
 import { RouteLink } from '../../ui/RouteLink'
 import { Body } from '../../ui/Panel'
 import { DataTable, DataFoot, End } from '../../ui/DataTable'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Table } from '../../ui/Table'
 import tbl from '../../ui/Table.module.css'
 import { DomainName } from '../../ui/DomainName'
@@ -217,7 +218,7 @@ export function RecentBlocked({
                 <th>Client</th>
                 <th>Domain</th>
                 <th>Type</th>
-                <th className={tbl.actionsCell} />
+                <th className={tbl.actionsCell}><ExpandAll /></th>
               </>
             }
             isEmpty={state.entries.length === 0}
@@ -236,7 +237,7 @@ export function RecentBlocked({
 
 /* One blocked query on one line, the rest of its log entry under `Details`. */
 function BlockedRow({ e }: { e: QueryLogEntry }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   return (
     <>

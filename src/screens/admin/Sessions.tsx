@@ -27,6 +27,7 @@ import {
   type Notice,
 } from './parts'
 import tbl from '../../ui/Table.module.css'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Th, useSort, type Keys, Table } from '../../ui/Table'
 import { Menu } from '../../ui/Menu'
 import { Notifier } from '../../ui/Notifier'
@@ -217,7 +218,7 @@ export function Sessions({ tabs, token, cluster, node: controlledNode, onNodeCha
                   <Th field="lastSeen" sort={sort} onSort={toggle}>Last Seen</Th>
                   <Th field="address" sort={sort} onSort={toggle}>Remote Address</Th>
                   <Th field="agent" sort={sort} onSort={toggle}>User Agent</Th>
-                  <th className={tbl.actionsCell} />
+                  <th className={tbl.actionsCell}><ExpandAll after={1} /></th>
                 </>
               }
               isEmpty={visibleSessions.length === 0}
@@ -277,7 +278,7 @@ One session, one line. My own session's row is washed in `--acc-bg` and still sa
 row in Cluster). The type is upstream's label in its series colour.
 */
 function SessionLine({ s, onUser, onDelete }: { s: AdminSession; onUser: () => void; onDelete: () => void }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   const k = sessionKind(s.type)
   return (

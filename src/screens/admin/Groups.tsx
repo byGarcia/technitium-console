@@ -23,6 +23,7 @@ import {
   type Notice,
 } from './parts'
 import tbl from '../../ui/Table.module.css'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Th, useSort, type Keys, Table } from '../../ui/Table'
 import { Menu, Separator } from '../../ui/Menu'
 import { Notifier } from '../../ui/Notifier'
@@ -153,7 +154,7 @@ export function Groups({ tabs, token, onNotice }: Props) {
               <>
                 <Th field="name" sort={sort} onSort={toggle}>Name</Th>
                 <Th field="description" sort={sort} onSort={toggle}>Description</Th>
-                <th className={tbl.actionsCell} />
+                <th className={tbl.actionsCell}><ExpandAll after={1} /></th>
               </>
             }
             isEmpty={visibleGroups.length === 0}
@@ -213,7 +214,7 @@ export function Groups({ tabs, token, onNotice }: Props) {
 /* One group, one line: the name opens its details; the description is cut to the
    line, and whole, newlines kept, under `Details`. */
 function GroupLine({ g, onDetails, onDelete }: { g: AdminGroup; onDetails: () => void; onDelete: () => void }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   return (
     <>

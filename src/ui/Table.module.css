@@ -236,6 +236,14 @@ the browser hands what is left over to the others.
   text-align: right;
 }
 
+/* Its header cell too, now that it carries something (`ui/ExpandAll`, which stands
+   over the rows' chevrons): `.table thead th` aligns left and is the more specific. */
+.table thead th.actionsCell { text-align: right; }
+/* The button's tooltip wrapper is an `inline-flex` with no text in it: on the
+   baseline it made the line box grow under it and the header 37 px where every
+   other is 33 (the trap `.sort` notes above). */
+.table thead th.actionsCell > * { vertical-align: middle; }
+
 /*
 A row's actions, as ONE group and not as four loose chips.
 

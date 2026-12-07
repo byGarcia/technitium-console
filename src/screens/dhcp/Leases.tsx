@@ -14,6 +14,7 @@ import type { Notice } from './notices'
 import { Failure, Loading } from '../../ui/Empty'
 import tbl from '../../ui/Table.module.css'
 import styles from './Dhcp.module.css'
+import { ExpandAllButton } from '../../ui/ExpandAll'
 import { RowAction, Th, useSort, type Keys, Table } from '../../ui/Table'
 import { Menu } from '../../ui/Menu'
 import { noticeFromFailure } from '../../lib/notice'
@@ -204,6 +205,9 @@ export function Leases({
      narrows the table. */
   const scopeNames = [...new Set([...(leases ?? []).map(leaseScopeKey), ...(scopeFilter ? [scopeFilter] : [])])]
 
+  /* `Expand all` (`ui/ExpandAll`) answers for the leases on screen. */
+  const allOpen = visibleLeases.length > 0 && visibleLeases.every((l) => open.has(leaseKey(l)))
+
   function toggleOpen(key: string) {
     setOpen((prev) => {
       const next = new Set(prev)
@@ -377,7 +381,13 @@ export function Leases({
                   <Th field="type" sort={sort} onSort={toggle}>Type</Th>
                   <Th field="scope" sort={sort} onSort={toggle}>Scope</Th>
                   <Th field="expires" sort={sort} onSort={toggle}>Lease Expires</Th>
-                  <th className={tbl.actionsCell} />
+                  <th className={tbl.actionsCell}>
+                    <ExpandAllButton
+                      allOpen={allOpen}
+                      disabled={visibleLeases.length === 0}
+                      onPress={() => setOpen(allOpen ? new Set() : new Set(visibleLeases.map(leaseKey)))}
+                    />
+                  </th>
                 </>
               }
               isEmpty={visibleLeases.length === 0}

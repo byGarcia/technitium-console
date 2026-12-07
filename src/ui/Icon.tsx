@@ -27,7 +27,7 @@ const STROKE = {
 export type IconName =
   | 'dashboard' | 'clients' | 'zones' | 'cache' | 'allowed' | 'blocked' | 'apps'
   | 'dnsclient' | 'settings' | 'dhcp' | 'admin' | 'logs' | 'about'
-  | 'chevronDown' | 'chevronRight' | 'chevronLeft'
+  | 'chevronDown' | 'chevronRight' | 'chevronLeft' | 'expandAll'
   | 'first' | 'last' | 'close' | 'menu' | 'plus' | 'sort' | 'back' | 'check'
   | 'edit' | 'power' | 'card' | 'convert' | 'warning' | 'lock'
   | 'moveUp' | 'moveDown'
@@ -270,6 +270,14 @@ Same closed body and same arc as the rest: a grid of 24 and a stroke of
   chevronDown: <path d="m6 9 6 6 6-6" />,
   chevronRight: <path d="m9 6 6 6-6 6" />,
   chevronLeft: <path d="m15 6-6 6 6 6" />,
+  /* `chevronRight` twice: every row's chevron at once (`ui/ExpandAll`, which turns
+     it to point down while all of them are open). */
+  expandAll: (
+    <>
+      <path d="m6 6 6 6-6 6" />
+      <path d="m12.5 6 6 6-6 6" />
+    </>
+  ),
   first: (
     <>
       <path d="m17 6-6 6 6 6" />

@@ -33,6 +33,10 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   `Edit as JSON`. It now opens it, and a save puts every comment back beside what it stood by.
   The comment by a list URL shows under the URL as that list's note, and `Note` in the list's
   details writes or changes it.
+- **Expand all.** Every table whose rows open with a `Details` chevron has one button over
+  those chevrons that opens them all, and closes them all once they are open: Query Logs, the
+  block lists, DHCP scopes and leases, Cache, Apps, the Administration tables and the lists of
+  the Advanced Blocking editor.
 
 ### Fixed
 

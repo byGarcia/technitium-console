@@ -1,8 +1,9 @@
-import { useId, useState, type CSSProperties } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { dnsAppLabels, type InstalledApp } from '../../api/apps'
 import { ADVANCED_BLOCKING_DETAIL } from '../../app/sections'
 import { Menu, MenuItem, MenuRouteItem, Separator } from '../../ui/Menu'
 import { RouteButton } from '../../ui/RouteLink'
+import { useDetails } from '../../ui/ExpandAll'
 import { RowAction } from '../../ui/Table'
 import tbl from '../../ui/Table.module.css'
 import { Tag } from '../../ui/Tag'
@@ -64,7 +65,7 @@ export function AppRow({
       }
     : null
 
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
 
   return (

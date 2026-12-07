@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Button } from '../../../ui/Button'
 import { CodeArea } from '../../../ui/CodeArea'
+import { ExpandAll, ExpandGroup, useDetails } from '../../../ui/ExpandAll'
 import { Field, Input, Select } from '../../../ui/Field'
 import { Icon } from '../../../ui/Icon'
 import { Panel, Body } from '../../../ui/Panel'
@@ -63,21 +64,26 @@ function rowNames(rows: ListRow[]): string[] {
 
 type RowPatch = ListPatch
 
-export function ListsTable({
-  lists,
-  problems,
-  showProblems,
-  onAddList,
-  onChangeList,
-  onRemoveList,
-}: {
+interface ListsProps {
   lists: ListRow[]
   problems: Problem[]
   showProblems: boolean
   onAddList: (kind: ListKind, url: string) => void
   onChangeList: (listId: string, patch: RowPatch) => void
   onRemoveList: (listId: string) => void
-}) {
+}
+
+/* The panel's rows are not a `ui/Table`, so they are their own group for the
+   panel's `Expand all` (`ui/ExpandAll`). */
+export function ListsTable(props: ListsProps) {
+  return (
+    <ExpandGroup>
+      <Lists {...props} />
+    </ExpandGroup>
+  )
+}
+
+function Lists({ lists, problems, showProblems, onAddList, onChangeList, onRemoveList }: ListsProps) {
   const [kind, setKind] = useState<ListKind>('blockListUrls')
   const [url, setUrl] = useState('')
 
@@ -99,7 +105,7 @@ export function ListsTable({
   }
 
   return (
-    <Panel title="Lists">
+    <Panel title="Lists" actions={<ExpandAll label />}>
       <Body>
         <div className={styles.add}>
           <Select aria-label="Kind of list" value={kind} onChange={(e) => setKind(e.target.value as ListKind)}>
@@ -158,13 +164,14 @@ function Row({
   onChange: (patch: RowPatch) => void
   onRemove: () => void
 }) {
-  const [asked, setAsked] = useState(false)
   const kind = KINDS.find((k) => k.key === row.kind)
   const isBlock = kind?.tone === 'block'
 
   const urlShown = problemsAt(problems, row.id, 'url', showProblems)
   const addressesShown = problemsAt(problems, row.id, 'addresses', showProblems)
-  const open = asked || urlShown.length > 0 || addressesShown.length > 0
+  /* Open because it was asked for, by its chevron or by the panel's `Expand all`,
+     or held open by a message one of its fields has to show. */
+  const [open, setAsked] = useDetails({ held: urlShown.length > 0 || addressesShown.length > 0 })
 
   /* Normally only for `These addresses`, and for anything a message has to be drawn
      under: a problem on a field that is not there is a problem nobody can see. */

@@ -25,6 +25,7 @@ import {
   type Notice,
 } from './parts'
 import tbl from '../../ui/Table.module.css'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Th, useSort, type Keys, Table } from '../../ui/Table'
 import { Menu, Separator } from '../../ui/Menu'
 import { Notifier } from '../../ui/Notifier'
@@ -221,7 +222,7 @@ export function Users({ tabs, token, cluster, onNotice }: Props) {
                   <Th field="status" sort={sort} onSort={toggle}>Status</Th>
                   <Th field="recent" sort={sort} onSort={toggle}>Recent Login</Th>
                   <Th field="previous" sort={sort} onSort={toggle}>Previous Login</Th>
-                  <th className={tbl.actionsCell} />
+                  <th className={tbl.actionsCell}><ExpandAll after={1} /></th>
                 </>
               }
               isEmpty={visibleUsers.length === 0}
@@ -344,7 +345,7 @@ function UserLine({
   onDisable2fa: () => void
   onDelete: () => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   const recent = loginParts(u.recentSessionLoggedOn, u.recentSessionRemoteAddress)
   const previous = loginParts(u.previousSessionLoggedOn, u.previousSessionRemoteAddress)

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from './Button'
+import { ExpandGroup } from './ExpandAll'
 import { Icon, type IconName } from './Icon'
 import { Tooltip } from './Tooltip'
 import styles from './Table.module.css'
@@ -146,34 +147,38 @@ export function Table({
   useStacking(ref, stack)
 
   const group = stack ? { role: 'rowgroup' } : {}
+  /* Every table is a group for `ui/ExpandAll`: a screen whose rows fold only has to
+     put the button in its header and `useDetails()` in its row. */
   return (
-    <div data-table-wrap className={[styles.wrap, stack && styles.stackWrap, className].filter(Boolean).join(' ')}>
-      <table
-        ref={ref}
-        role={stack ? 'table' : undefined}
-        className={[styles.table, stack && styles.stack, tableClass].filter(Boolean).join(' ')}
-      >
-        <thead {...group}>
-          <tr>{header}</tr>
-        </thead>
-        <tbody {...group}>
-          {isEmpty && emptyText != null ? (
-            <tr>
-              <td colSpan={columns} className={styles.noRows}>
-                {emptyText}
-              </td>
-            </tr>
-          ) : (
-            children
+    <ExpandGroup>
+      <div data-table-wrap className={[styles.wrap, stack && styles.stackWrap, className].filter(Boolean).join(' ')}>
+        <table
+          ref={ref}
+          role={stack ? 'table' : undefined}
+          className={[styles.table, stack && styles.stack, tableClass].filter(Boolean).join(' ')}
+        >
+          <thead {...group}>
+            <tr>{header}</tr>
+          </thead>
+          <tbody {...group}>
+            {isEmpty && emptyText != null ? (
+              <tr>
+                <td colSpan={columns} className={styles.noRows}>
+                  {emptyText}
+                </td>
+              </tr>
+            ) : (
+              children
+            )}
+          </tbody>
+          {footer != null && (
+            <tfoot {...group}>
+              <tr>{footer}</tr>
+            </tfoot>
           )}
-        </tbody>
-        {footer != null && (
-          <tfoot {...group}>
-            <tr>{footer}</tr>
-          </tfoot>
-        )}
-      </table>
-    </div>
+        </table>
+      </div>
+    </ExpandGroup>
   )
 }
 
@@ -284,7 +289,9 @@ export function labelCells(table: HTMLTableElement) {
       th.setAttribute('role', 'columnheader')
       // A header that shows no text still names its sort button (`Th`'s `name`).
       const named = th.querySelector('button[aria-label]')?.getAttribute('aria-label')
-      const label = (th.textContent ?? '').trim() || (named ?? '')
+      // `Expand all` is a control over the rows, not the name of their column.
+      const own = th.querySelector('[data-expand-all]') != null
+      const label = own ? '' : (th.textContent ?? '').trim() || (named ?? '')
       for (let i = 0; i < th.colSpan; i++) labels.push(label)
     }
   }

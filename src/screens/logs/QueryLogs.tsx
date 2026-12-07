@@ -21,6 +21,7 @@ import { toIso, dateTime } from './dates'
 import { Loading } from '../../ui/Empty'
 import { Check } from '../../ui/Check'
 import { Tag } from '../../ui/Tag'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Table } from '../../ui/Table'
 import styles from './Logs.module.css'
 import { pageWindow } from '../../lib/pagination'
@@ -466,7 +467,7 @@ function QueryRow({
    *  its own column, and `node` is the row's. */
   nodeColour?: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   const cls = [rowClass(e), open ? styles.openRow : ''].filter(Boolean).join(' ')
 
@@ -1479,7 +1480,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
                   <th>Response Type</th>
                   <th>RCODE</th>
                   <th>Answer</th>
-                  <th className={tbl.actionsCell} />
+                  <th className={tbl.actionsCell}><ExpandAll after={1} /></th>
                 </>
               }
             >

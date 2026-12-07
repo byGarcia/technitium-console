@@ -1,8 +1,9 @@
-import { useId, useState, type CSSProperties } from 'react'
+import { useId, type CSSProperties } from 'react'
 import type { SessionRow } from '../../api/user'
 import { DataTable, DataFoot, End, Grow } from '../../ui/DataTable'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
+import { ExpandAll, useDetails } from '../../ui/ExpandAll'
 import { RowAction, Table, Th, useSort, type Keys } from '../../ui/Table'
 import tbl from '../../ui/Table.module.css'
 import { dateTime, fromNow } from '../../lib/dates'
@@ -104,7 +105,7 @@ export function SessionsTable({
             <Th field="lastSeen" sort={sort} onSort={toggle}>Last Seen</Th>
             <Th field="address" sort={sort} onSort={toggle}>Remote Address</Th>
             <Th field="agent" sort={sort} onSort={toggle}>User Agent</Th>
-            <th className={tbl.actionsCell} />
+            <th className={tbl.actionsCell}><ExpandAll after={1} /></th>
           </>
         }
       >
@@ -117,7 +118,7 @@ export function SessionsTable({
 }
 
 function SessionLine({ r, onDelete, busy }: { r: SessionRow; onDelete: (r: SessionRow) => void; busy: boolean }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useDetails()
   const detail = useId()
   const k = sessionKind(r.type)
 
