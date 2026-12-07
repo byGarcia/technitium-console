@@ -469,6 +469,18 @@ Write down here whatever you find. What is already known:
   with no matching interface reports `interfaceAddress: "0.0.0.0"`. A reservation
   inside an exclusion range is still handed out. Checked live against v15.6.1 on
   2026-11-06 with real DHCP clients.
+- **The Dashboard's period outlives a change of tab, not a reload.** Upstream's tabs
+  are hidden, never destroyed: the period radio and the two dates of Custom stay as
+  they were left and are read again when the tab comes back (main.js:268, :631-646).
+  Nothing stores them, so a reload starts on Last Hour. Here a section is unmounted
+  when another opens, so the Dashboard keeps them in the page's memory
+  (`app/while-open.ts`), and Clients keeps its own period the same way.
+- **The apps read their config skipping comments.** Every stock app that reads a
+  `dnsApp.config` parses it with `JsonCommentHandling.Skip`
+  (Apps/AdvancedBlockingApp/App.cs:47, Apps/QueryLogsSqliteApp/App.cs:42, and
+  `ReadCommentHandling` in Apps/LogExporterApp/AppConfig.cs:95), and the server
+  stores the text as sent, so `apps/config/get` gives the comments back. Trailing
+  commas are not allowed.
 - **`dnsClient/resolve` with validation on can answer a failed validation with
   the DNSKEY/RRSIG datagram** carried by the exception, plus `warningMessage`: an A
   query for `dnssec-failed.org` gets DNSKEY records back. `rawResponses` are whole
@@ -1171,7 +1183,9 @@ contract and SECURITY.md.
       card says it.
     - **App Config's editor numbers its lines and says whether the text is JSON**
       (`Valid JSON`, or `Not valid JSON:` and the browser's reason). It only
-      informs: Save sends the text as typed, valid or not.
+      informs: Save sends the text as typed, valid or not. A file that is JSON once
+      its comments are set aside says `Valid JSON, with comments`, since the apps
+      skip them (`json-comments.ts`).
     - Two that predate 2026-11-06 and are registered here because they were never
       written down: the header button says `Install from file` where upstream says
       `Install`, and with no app installed the table's place holds a region empty
@@ -1600,7 +1614,8 @@ contract and SECURITY.md.
     - **the header**: `Clients`, a subtitle (`CLIENTS_SUBTITLE`) and the Dashboard's five fixed
       periods (no Custom) with Last Hour's live dot, read again a minute after each answer,
       never with a hidden tab (the clients do not move with the live counters, deviation 5);
-      the cluster node selector with the Dashboard's node memory (`dashboardClusterNode`);
+      the period chosen is kept while the console stays open, as the Dashboard's is
+      (`app/while-open.ts`); the cluster node selector with the Dashboard's node memory (`dashboardClusterNode`);
     - **a strip** of four cells: `Clients` (`totalClients` of `stats/get`), `Most Active` (the
       first of the period's Top Clients, its queries and share of `totalQueries`), `Most
       Blocked` and `Blocked Share`, both from the log sample;
@@ -2090,9 +2105,16 @@ contract and SECURITY.md.
     - **it never rebuilds the document.** `json-tree.ts` keeps key order and the lexeme of every
       number and string; `serializeConfig` patches only the paths that changed. With nothing
       changed, Save sends back the text the server gave, byte for byte;
-    - **it refuses what it cannot keep**, and says why: not JSON, comments, trailing commas,
-      repeated keys, a known property of another type, or a list value a line of text could not
-      return as it was. Then only `Edit as JSON` is offered;
+    - **it refuses what it cannot keep**, and says why: not JSON, a comment between a key and
+      its value, trailing commas, repeated keys, a known property of another type, or a list
+      value a line of text could not return as it was. Then only `Edit as JSON` is offered;
+    - **it keeps the comments** (2026-12-07): the app skips them (App.cs:47), so a config may
+      carry them. `json-tree.ts` hangs each one from what it stands by (above a member or an
+      item, after it on its line, before a closing bracket, around the document) and a save
+      writes it back there, whatever else changed. The comments by a list URL are that row's
+      `Note`, shown under the URL and edited in its details: left as read they go back as
+      written, typed they become one `//` line above the URL. A removed row, member or line
+      takes its comments with it. Every other comment is kept and shown nowhere;
     - **versions:** the app's class identifies it, not its name. Below 10.0 it is JSON only. Above
       11.2.1 it edits with a note, and what it does not recognise is kept;
     - **before writing it reads the config again**, and writes nothing if it changed;

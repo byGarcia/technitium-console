@@ -24,6 +24,24 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ---
 
+## Unreleased
+
+### Added
+
+- **Comments in the Advanced Blocking visual editor.** The app has always accepted `//` and
+  `/* */` comments in its config, but the visual editor refused such a config and left only
+  `Edit as JSON`. It now opens it, and a save puts every comment back beside what it stood by.
+  The comment by a list URL shows under the URL as that list's note, and `Note` in the list's
+  details writes or changes it.
+
+### Fixed
+
+- **The period on the Dashboard and on Clients.** Opening another section and coming back
+  returned both pages to Last Hour. They now come back on the period that was chosen, and the
+  Dashboard on its custom range, for as long as the console stays open, as the stock console does.
+- **App Config and comments.** The line under the editor called a config with comments
+  `Not valid JSON`, although every stock app reads it. It now says `Valid JSON, with comments`.
+
 ## v1.4.5 (2026-12-03)
 
 **Two fixes: Blocking › Settings saves in a cluster, and the one-line installer says why it cannot
