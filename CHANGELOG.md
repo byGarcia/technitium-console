@@ -50,6 +50,8 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   Dashboard on its custom range, for as long as the console stays open, as the stock console does.
 - **App Config and comments.** The line under the editor called a config with comments
   `Not valid JSON`, although every stock app reads it. It now says `Valid JSON, with comments`.
+- **Enter in Query Logs.** Pressing Enter in Domain, Client IP Address, Type, From, To or Page
+  Number runs the query, as in the stock console. It used to need a click on Query.
 
 ## v1.4.5 (2026-12-03)
 

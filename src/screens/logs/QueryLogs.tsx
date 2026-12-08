@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { listApps, type InstalledApp } from '../../api/apps'
@@ -988,6 +988,21 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
     if (page != null && !liveRef.current) void query(filtersRef.current.pageNumber, false)
   }
 
+  /* What the Query button does. Folded, it closes the band: the results are what
+     comes next. A validation that fails opens it again on its field (`reveal`). */
+  function runQuery() {
+    if (fold) setFiltersOpen(false)
+    void query(f.pageNumber, false)
+  }
+
+  /* Upstream's filters are one `<form>` and Query is its `type="submit"`
+     (index.html:3281 and 3403), so Enter in a typed field presses Query, and does
+     nothing while Query is disabled. The fields here sit in the card's toolbar,
+     band and foot, with no form around them, so each one says it. */
+  function onEnter(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' && !busy && !live) runQuery()
+  }
+
   function toggleLive(checked: boolean) {
     if (checked) {
       // logs.js:34-42. Pins page and order, and empties the date range.
@@ -1172,6 +1187,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
                     placeholder="example.com or *.com"
                     value={f.qname}
                     onChange={(e) => set({ qname: e.target.value })}
+                    onKeyDown={onEnter}
                   />
                 )}
               </Field>
@@ -1191,12 +1207,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
               <Button lead="search"
                 variant="primary"
                 disabled={busy || live}
-                onClick={() => {
-                  /* Folded, Query closes the band: the results are what comes next.
-                     A validation that fails opens it again on its field (`reveal`). */
-                  if (fold) setFiltersOpen(false)
-                  void query(f.pageNumber, false)
-                }}
+                onClick={runQuery}
               >
                 Query
               </Button>
@@ -1242,6 +1253,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
                     disabled={live || across}
                     value={f.pageNumber}
                     onChange={(e) => set({ pageNumber: e.target.value })}
+                    onKeyDown={onEnter}
                   />
                 )}
               </Field>
@@ -1321,6 +1333,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
               mono
               value={f.clientIpAddress}
               onChange={(e) => set({ clientIpAddress: e.target.value })}
+              onKeyDown={onEnter}
             />
           </div>
           <div className={styles.field} style={fieldWidth(110)}>
@@ -1330,6 +1343,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
               placeholder="A, AAAA, etc."
               value={f.qtype}
               onChange={(e) => set({ qtype: e.target.value })}
+              onKeyDown={onEnter}
             />
           </div>
           <div className={styles.field} style={fieldWidth(96)}>
@@ -1375,6 +1389,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
                 disabled={live}
                 value={f.start}
                 onChange={(e) => set({ start: e.target.value })}
+                onKeyDown={onEnter}
               />
             </div>
             <div className={styles.field} style={fieldWidth(190)}>
@@ -1386,6 +1401,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
                 disabled={live}
                 value={f.end}
                 onChange={(e) => set({ end: e.target.value })}
+                onKeyDown={onEnter}
               />
             </div>
             {/* OURS (deviation 52): fill From and To, and query. */}

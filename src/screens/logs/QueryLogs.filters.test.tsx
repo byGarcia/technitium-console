@@ -111,6 +111,59 @@ describe('Query Logs: the band of filters above 960', () => {
   })
 })
 
+/* Upstream's filters are one `<form>` whose Query is `type="submit"` (index.html:3281
+   and 3403), so Enter in any of its typed fields runs Query. */
+describe('Query Logs: Enter in a typed field runs Query, as upstream\'s form does', () => {
+  it.each(['Domain', 'Client IP Address', 'Type', 'From', 'To', 'Page Number'])('in %s', async (label) => {
+    windowWidth(false)
+    const user = userEvent.setup()
+    const query = setUp()
+    render(<Logs token="t" sub="Query Logs" />)
+    await screen.findByLabelText('App Name')
+
+    await user.type(screen.getByLabelText('Domain'), 'home.test')
+    await user.click(screen.getByLabelText(label))
+    await user.keyboard('{Enter}')
+
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query.mock.calls[0][1]).toMatchObject({ qname: 'home.test', pageNumber: '1' })
+  })
+
+  it('folds the panel below 960, as pressing Query does', async () => {
+    windowWidth(true)
+    const user = userEvent.setup()
+    const query = setUp()
+    render(<Logs token="t" sub="Query Logs" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Filters' }))
+    await user.type(screen.getByLabelText('Domain'), 'home.test{Enter}')
+
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(panel()).toHaveAttribute('hidden')
+  })
+
+  it('does nothing with Live Update on, where Query is disabled', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ delay: null })
+      const query = setUp()
+      render(<Logs token="t" sub="Query Logs" />)
+      // With fake clocks `findBy*` does not work (CONVENTIONS.md, Tests).
+      await vi.waitFor(() => expect(screen.queryByLabelText('App Name')).toBeInTheDocument())
+      await vi.advanceTimersByTimeAsync(0)
+      await user.click(screen.getByLabelText('Live Update'))
+      expect(screen.getByRole('button', { name: 'Query' })).toBeDisabled()
+      const sent = query.mock.calls.length
+
+      await user.type(screen.getByLabelText('Domain'), 'home.test{Enter}')
+      expect(query).toHaveBeenCalledTimes(sent)
+      await user.click(screen.getByLabelText('Live Update'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('Query Logs: the filter panel below 960', () => {
   it('starts folded to its title, which opens and closes it', async () => {
     windowWidth(true)
