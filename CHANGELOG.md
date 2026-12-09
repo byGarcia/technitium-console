@@ -13,7 +13,7 @@ also `technitiumServerMinimum` in its `package.json`, which is what the update n
 
 | Console | Technitium DNS Server | Notes |
 |---|---|---|
-| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.5 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
+| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.6 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
 | 1.3.x | 15.5.x, 15.6.x | Superseded by 1.4.x on the same server. Every screen redesigned for the phone, a Dashboard that compares periods, Cache in one panel. |
 | 1.2.x | 15.5.x, 15.6.x | Superseded by 1.3.x on the same server. Allowed and Blocked become one Blocking section, a light theme, and the console comes as an image for Docker. Supports a console folder of its own (`DNS_SERVER_WEB_SERVICE_WWW_FOLDER_PATH`), so server updates leave it alone. |
 | 1.1.x | 15.5.x | Superseded by 1.2.x on the same server. If you stay on it, use 1.1.3: earlier ones flood the server from Cache, Allowed and Blocked. |
@@ -24,7 +24,13 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ---
 
-## Unreleased
+## v1.4.6 (2026-12-09)
+
+**Comments in the Advanced Blocking editor, how many domains each block list holds, Expand all on
+every table with row details, and three fixes that bring back the stock console's behaviour.**
+Every feature of the stock console works as before, through the same API.
+
+Thanks to @Jack2333a, who reported all three issues and asked for the domain counts and Expand all.
 
 ### Added
 
@@ -32,26 +38,29 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   `/* */` comments in its config, but the visual editor refused such a config and left only
   `Edit as JSON`. It now opens it, and a save puts every comment back beside what it stood by.
   The comment by a list URL shows under the URL as that list's note, and `Note` in the list's
-  details writes or changes it.
+  details writes or changes it. Asked for by @Jack2333a in
+  [#45](https://github.com/byGarcia/technitium-console/issues/45).
 - **Expand all.** Every table whose rows open with a `Details` chevron has one button over
   those chevrons that opens them all, and closes them all once they are open: Query Logs, the
   block lists, DHCP scopes and leases, Cache, Apps, the Administration tables and the lists of
-  the Advanced Blocking editor.
+  the Advanced Blocking editor. Asked for by @Jack2333a in #45.
 - **How many domains each list holds.** Blocking › Lists has a `Domains` column, and each list of
   the Advanced Blocking editor shows its count, with the time the server last read the list in
   the row's details. The server only writes that figure in its log, so the console reads the
   recent log for it: it needs the Logs permission and logging switched on, and a list the server
-  has not read in the last two weeks shows no figure.
+  has not read in the last two weeks shows no figure. Asked for by @Jack2333a in #45.
 
 ### Fixed
 
 - **The period on the Dashboard and on Clients.** Opening another section and coming back
   returned both pages to Last Hour. They now come back on the period that was chosen, and the
   Dashboard on its custom range, for as long as the console stays open, as the stock console does.
+  Reported by @Jack2333a in [#46](https://github.com/byGarcia/technitium-console/issues/46).
 - **App Config and comments.** The line under the editor called a config with comments
   `Not valid JSON`, although every stock app reads it. It now says `Valid JSON, with comments`.
 - **Enter in Query Logs.** Pressing Enter in Domain, Client IP Address, Type, From, To or Page
-  Number runs the query, as in the stock console. It used to need a click on Query.
+  Number runs the query, as in the stock console. It used to need a click on Query. Reported by
+  @Jack2333a in [#47](https://github.com/byGarcia/technitium-console/issues/47).
 
 ## v1.4.5 (2026-12-03)
 
