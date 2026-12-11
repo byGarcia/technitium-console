@@ -24,6 +24,19 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ---
 
+## Unreleased
+
+### Changed
+
+- **Query Logs opens with the newest queries.** Opening the screen used to show only the form,
+  and the list stayed empty until Query was pressed. It now runs the query once on arrival with
+  the form as it starts (the first logging app, page 1, newest first, no filters), as pressing
+  Query would. With no logging app installed nothing is asked.
+- **Each group in the Advanced Blocking editor has a header of its own.** A group is several
+  panels in a row, and one group ran into the next. Every group now starts under a rule in the
+  accent colour, with its name larger and `Delete group` beside it; the first panel is
+  `Group settings`.
+
 ## v1.4.6 (2026-12-09)
 
 **Comments in the Advanced Blocking editor, how many domains each block list holds, Expand all on
