@@ -26,6 +26,14 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ## Unreleased
 
+### Added
+
+- **Edit an Advanced Blocking group's lists as text.** `Edit as text`, beside `Expand all` in a
+  group's Lists panel, opens the group's list URLs one kind at a time, one URL per line, with a
+  `//` line above a URL as its note. Paste a set of URLs or tidy them up, and `Apply` puts them
+  in the group, to be saved like any other change. A URL that was already there keeps its own
+  answer and its comments; lines pasted from the JSON may keep their quotes and commas.
+
 ### Changed
 
 - **Query Logs opens with the newest queries.** Opening the screen used to show only the form,

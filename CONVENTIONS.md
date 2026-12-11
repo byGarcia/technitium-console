@@ -2451,6 +2451,21 @@ contract and SECURITY.md.
     is titled `Group settings`. Interface only: no call, field or validation changed. Its words,
     OURS: `Group` and `Group settings`.
 
+60. **A group's lists can be edited as text** (Adrián's decision, 2026-12-11, asked for in #51;
+    `screens/apps/advanced-blocking/ListsAsText.tsx`, `lists-text.ts`, `replaceLists` in
+    `config-model.ts`). Upstream has only a JSON box for this app, so this is one more way into
+    the editor of deviation 45 and it writes nothing that the editor could not already write:
+    - **one kind at a time**, from `Edit as text` in the Lists panel, opening on the kind the add
+      row has chosen. One URL per line; the `//` lines above a URL are its note, as in the config.
+      Blank lines are skipped, and a line pasted from the JSON may keep its quotes and comma;
+    - **nothing reaches the group until `Apply`**, and then only the kinds whose URLs or notes
+      changed. After that it is an unsaved change for the save bar, validated as any other;
+    - **a URL already in that kind keeps its row** (the first one not yet taken): its own answer,
+      its addresses, its place in the document and, if its note was left as shown, its comments
+      as written. Every other URL is a new row, and a row whose URL is gone is removed;
+    - **a note with no URL under it** is said under the text and not kept.
+    Its words, OURS, are in the header comment of `ListsAsText.tsx`.
+
 ## Four constraints the server imposes
 
 These are not preferences: break them and the console works in development and
