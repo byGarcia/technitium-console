@@ -2,6 +2,33 @@
 
 .stack { display: flex; flex-direction: column; gap: var(--s-10); min-width: 0; }
 
+/*
+The group's own header, outside its panels (deviation 59, #49). Every group is three
+boxes at the page's usual gap, so two groups read as one long run of boxes. The rule
+in the accent, the extra air above it and the name at `--t-6` mark where a group
+starts; the small caps say what the name names.
+*/
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-8);
+  margin-top: var(--s-11);
+  padding-top: var(--s-9);
+  border-top: 2px solid var(--acc);
+}
+.headText { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.eyebrow { composes: smallCaps from '../../../ui/label.module.css'; }
+.name {
+  margin: 0;
+  font-size: var(--t-6);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+.head > button { flex: none; }
+
 .chips { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .chip { max-width: 100%; font-family: var(--font-mono); overflow-wrap: break-word; }
 .none { font-size: var(--t-3); color: var(--mute); }
