@@ -16,6 +16,7 @@ import type { QueryLogEntry, QueryLogsParams } from '../../api/logs'
 import { HandoffContext, type Handoff } from '../../app/handoff'
 import { forgetRoot } from '../../app/route'
 import { choose, valueShown } from '../../test/dropdown'
+import { afterOpeningQuery } from '../../test/opening-query'
 
 const APP: InstalledApp = {
   name: 'Query Logs (Sqlite)',
@@ -112,6 +113,9 @@ describe('Query Logs, All nodes', () => {
     expect(valueShown(screen.getByLabelText('Order'))).toBe('Descending')
     expect(screen.getByLabelText('Page Number')).toHaveValue(1)
     expect(screen.getByLabelText('Page Number')).toBeDisabled()
+    /* The opening query put a page on screen, so the switch asked every node already. */
+    await screen.findAllByText('Newest 10 across the nodes')
+    spy.mockClear()
     await userEvent.type(screen.getByLabelText('Client IP Address'), '10.0.0.7')
     await userEvent.click(screen.getByRole('button', { name: 'Query' }))
 
@@ -208,6 +212,7 @@ describe('Query Logs, All nodes', () => {
       const spy = serve(totals)
       inShell(<Logs token="t" sub="Query Logs" {...cluster} />)
       await vi.waitFor(() => expect(screen.queryByLabelText('App Name')).toBeInTheDocument(), SLOW)
+      await afterOpeningQuery(spy)
       await user.click(screen.getByRole('button', { name: 'All nodes' }))
       await user.click(screen.getByLabelText('Live Update'))
       /* The clock also runs for real (`shouldAdvanceTime`), so under load a turn more
@@ -255,6 +260,7 @@ describe('Query Logs without a cluster', () => {
     const spy = serve()
     inShell(<Logs token="t" sub="Query Logs" nodes={[]} clusterInitialised={false} />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
     expect(screen.queryByRole('button', { name: 'All nodes' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Query' }))
     await screen.findByTitle('a3.example')

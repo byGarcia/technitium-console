@@ -14,6 +14,7 @@ import type { InstalledApp } from '../../api/apps'
 import type { QueryLogsParams } from '../../api/logs'
 import { forgetRoot } from '../../app/route'
 import { localInput } from '../dashboard/jump'
+import { afterOpeningQuery } from '../../test/opening-query'
 
 const APP = {
   name: 'Query Logs (Sqlite)',
@@ -65,14 +66,13 @@ afterEach(() => {
 })
 
 describe('Query Logs: quick ranges', () => {
-  it('offers 15 min, 1 h, 24 h and 7 d beside From and To, none pressed, and queries nothing by itself', async () => {
-    const spy = setUp()
+  it('offers 15 min, 1 h, 24 h and 7 d beside From and To, none pressed', async () => {
+    setUp()
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
 
     expect(within(ranges()).getAllByRole('button').map((b) => b.textContent)).toEqual(['15 min', '1 h', '24 h', '7 d'])
     expect(pressed()).toEqual([])
-    expect(spy).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -85,6 +85,7 @@ describe('Query Logs: quick ranges', () => {
     const spy = setUp()
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
     await user.type(screen.getByLabelText('Domain'), 'example.com')
     await user.type(screen.getByLabelText('Page Number'), '{selectall}4')
 
@@ -111,6 +112,7 @@ describe('Query Logs: quick ranges', () => {
     const spy = setUp()
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
     await user.click(within(ranges()).getByRole('button', { name: '1 h' }))
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
 
@@ -126,6 +128,7 @@ describe('Query Logs: quick ranges', () => {
     const spy = setUp()
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
     await user.click(within(ranges()).getByRole('button', { name: '24 h' }))
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
 
@@ -181,7 +184,11 @@ describe('Query Logs: quick ranges', () => {
     const spy = setUp()
     render(<Logs token="t" sub="Query Logs" nodes={NODES} clusterInitialised />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
     await user.click(screen.getByRole('button', { name: 'All nodes' }))
+    /* With a page on screen, the switch itself asks every node; the range asks again. */
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2))
+    spy.mockClear()
 
     await user.click(within(ranges()).getByRole('button', { name: '1 h' }))
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(2))

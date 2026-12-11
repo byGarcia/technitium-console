@@ -259,13 +259,41 @@ describe('Query Logs: arriving from showQueryLogs', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
-  it('without a request nothing is queried on arrival', async () => {
+  /* Deviation 58: upstream opens on an empty table until Query is pressed. */
+  it('without a request it opens with the newest queries: the reset form, queried once', async () => {
     withApps()
     const query = withEntries()
     inShell(<Logs token="t" sub="Query Logs" />)
-    await screen.findByRole('button', { name: 'Query' })
-    await waitFor(() => expect(screen.getByLabelText('Domain')).toHaveValue(''))
+
+    await screen.findByTitle('r1.example')
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query.mock.calls[0][1]).toEqual({
+      name: 'Query Logs (Sqlite)',
+      classPath: 'QueryLogsSqlite.App',
+      pageNumber: '1',
+      entriesPerPage: '10',
+      descendingOrder: 'true',
+      start: '',
+      end: '',
+      clientIpAddress: '',
+      protocol: '',
+      responseType: '',
+      rcode: '',
+      qname: '',
+      qtype: '',
+      qclass: '',
+      node: '',
+    })
+  })
+
+  it('without a request or a logging app nothing is queried and no alert comes up', async () => {
+    withApps([])
+    const query = withEntries()
+    inShell(<Logs token="t" sub="Query Logs" />)
+    await screen.findByLabelText('App Name')
+
     expect(query).not.toHaveBeenCalled()
+    expect(screen.queryByText('Missing!')).not.toBeInTheDocument()
   })
 })
 

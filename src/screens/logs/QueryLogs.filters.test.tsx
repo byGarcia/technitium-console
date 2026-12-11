@@ -7,6 +7,7 @@ import * as apps from '../../api/apps'
 import type { InstalledApp } from '../../api/apps'
 import { activeFilters, defaultFilters, FOLD_QUERY, LEGEND_ROWS } from './QueryLogs'
 import { choose } from '../../test/dropdown'
+import { afterOpeningQuery } from '../../test/opening-query'
 
 /*
 The filter panel and the legend below 960 px (FOLD_QUERY in QueryLogs.tsx): the
@@ -120,6 +121,7 @@ describe('Query Logs: Enter in a typed field runs Query, as upstream\'s form doe
     const query = setUp()
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(query)
 
     await user.type(screen.getByLabelText('Domain'), 'home.test')
     await user.click(screen.getByLabelText(label))
@@ -134,6 +136,7 @@ describe('Query Logs: Enter in a typed field runs Query, as upstream\'s form doe
     const user = userEvent.setup()
     const query = setUp()
     render(<Logs token="t" sub="Query Logs" />)
+    await afterOpeningQuery(query)
 
     await user.click(await screen.findByRole('button', { name: 'Filters' }))
     await user.type(screen.getByLabelText('Domain'), 'home.test{Enter}')
@@ -185,6 +188,7 @@ describe('Query Logs: the filter panel below 960', () => {
     const user = userEvent.setup()
     const query = setUp()
     render(<Logs token="t" sub="Query Logs" />)
+    await afterOpeningQuery(query)
 
     await user.click(await screen.findByRole('button', { name: 'Filters' }))
     await user.type(screen.getByLabelText('Domain'), 'home.test')

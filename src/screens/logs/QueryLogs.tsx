@@ -904,7 +904,12 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
       barRef.current = null
       if (req == null) {
         if (fromBar == null) {
+          /* Opening the screen lists the newest queries, unfiltered (deviation 58,
+             asked for in #50): the reset form, queried once, as Query would. With no
+             logging app there is nothing to ask, and Query's alert stays Query's. */
           setF(base)
+          filtersRef.current = base
+          if (first != null) void queryRef.current(base.pageNumber, false)
           return
         }
         /* A link to a query: that form, queried once, as Query would. Arriving in the

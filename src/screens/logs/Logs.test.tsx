@@ -10,6 +10,7 @@ import type { QueryLogEntry, QueryLogPage } from '../../api/logs'
 import { QueryLogs, rowClass, pageRange, statusText, LEGEND_ROWS } from './QueryLogs'
 import { choose, optionsOf, valueShown } from '../../test/dropdown'
 import { deferred, type Deferred } from '../../test/deferred'
+import { afterOpeningQuery } from '../../test/opening-query'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -305,6 +306,7 @@ describe('Logs › Query Logs: the form', () => {
       .mockResolvedValue({ kind: 'ok', data: { response: page() } } as never)
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
 
     await user.type(screen.getByLabelText('Domain'), 'home.test')
     await choose(user, screen.getByLabelText('Protocol'), 'UDP')
@@ -427,6 +429,7 @@ describe('Logs › Query Logs: the form', () => {
       } as never)
       render(<Logs token="t" sub="Query Logs" />)
       await vi.waitFor(() => expect(screen.queryByLabelText('App Name')).toBeInTheDocument())
+      await afterOpeningQuery(spy)
 
       await user.click(screen.getByLabelText('Live Update'))
       await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
@@ -453,6 +456,7 @@ describe('Logs › Query Logs: the form', () => {
       } as never)
       render(<Logs token="t" sub="Query Logs" />)
       await vi.waitFor(() => expect(screen.queryByLabelText('App Name')).toBeInTheDocument())
+      await afterOpeningQuery(spy)
 
       await user.click(screen.getByLabelText('Live Update'))
       await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
@@ -742,6 +746,7 @@ describe('Logs: changing the cluster node', () => {
       .mockResolvedValue({ kind: 'ok', data: { response: page() } } as never)
     render(<Logs token="t" sub="Query Logs" nodes={NODES} clusterInitialised />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
     await user.click(screen.getByRole('button', { name: 'Query' }))
     await screen.findByTitle('github.com')
 
@@ -751,15 +756,16 @@ describe('Logs: changing the cluster node', () => {
     expect(spy.mock.calls[1][1]).toMatchObject({ node: 'b.example' })
   })
 
-  it('Query Logs does not query by itself when there are no results yet', async () => {
+  it('Query Logs with no results, as with no logging app, neither queries nor alerts on the new node', async () => {
     const user = userEvent.setup()
-    withApps([APP])
+    withApps([NO_QUERY_LOGS])
     const spy = vi.spyOn(api, 'queryLogs')
     render(<Logs token="t" sub="Query Logs" nodes={NODES} clusterInitialised />)
     await screen.findByLabelText('App Name')
     await pickB(user)
     await new Promise((r) => setTimeout(r, 50))
     expect(spy).not.toHaveBeenCalled()
+    expect(screen.queryByText('Missing!')).not.toBeInTheDocument()
   })
 })
 
@@ -809,9 +815,11 @@ describe('Logs › Query Logs: answers out of order', () => {
     const user = userEvent.setup()
     withApps([APP])
     const turn = deferred<Answer>()
-    const spy = vi.spyOn(api, 'queryLogs').mockReturnValueOnce(turn.promise as never).mockResolvedValue(answer('next.example') as never)
+    const spy = vi.spyOn(api, 'queryLogs').mockResolvedValue(answer('next.example') as never)
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
+    await afterOpeningQuery(spy)
+    spy.mockReturnValueOnce(turn.promise as never)
     await user.type(screen.getByLabelText('Domain'), 'old.example')
     await user.click(screen.getByLabelText('Live Update'))
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1))

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Logs } from './Logs'
 import * as logs from '../../api/logs'
@@ -7,6 +7,8 @@ import * as apps from '../../api/apps'
 import type { InstalledApp } from '../../api/apps'
 import type { QueryLogEntry, QueryLogPage } from '../../api/logs'
 import { toIso } from './dates'
+import { deferred } from '../../test/deferred'
+import { afterOpeningQuery } from '../../test/opening-query'
 
 /*
 Query Logs laid out as cards over one results card (deviation 20): the page's
@@ -52,9 +54,8 @@ function setUp(answer: QueryLogPage = page()) {
   return vi.spyOn(logs, 'queryLogs').mockResolvedValue({ kind: 'ok', data: { response: answer } } as never)
 }
 
-async function queried(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByLabelText('App Name')
-  await user.click(screen.getByRole('button', { name: 'Query' }))
+/* Opening the screen runs the query (deviation 58): its page is the one the cards count. */
+async function queried() {
   await screen.findByTitle('ads.example')
 }
 
@@ -67,22 +68,22 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('Query Logs: the cards of the page on screen', () => {
   it('are drawn only once a page has landed', async () => {
-    const user = userEvent.setup()
-    setUp()
+    const opening = deferred<unknown>()
+    setUp().mockReturnValueOnce(opening.promise as never)
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
     expect(screen.queryByRole('heading', { name: 'Response Types' })).toBeNull()
-    await queried(user)
+    await act(async () => opening.resolve({ kind: 'ok', data: { response: page() } }))
+    await queried()
     for (const title of ['Response Types', 'RCODE', 'Top Clients', 'Top Domains']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
     }
   })
 
   it('count the page, of the logs the server has, and how many were answered blocked', async () => {
-    const user = userEvent.setup()
     setUp()
     render(<Logs token="t" sub="Query Logs" />)
-    await queried(user)
+    await queried()
     const types = card('Response Types')
     expect(types.getByText('of 12 logs')).toBeInTheDocument()
     expect(types.getByRole('button', { name: 'Recursive 2' })).toBeInTheDocument()
@@ -96,7 +97,7 @@ describe('Query Logs: the cards of the page on screen', () => {
     const user = userEvent.setup()
     const query = setUp()
     render(<Logs token="t" sub="Query Logs" />)
-    await queried(user)
+    await queried()
     await user.type(screen.getByLabelText('Page Number'), '{backspace}3')
 
     await user.click(card('Response Types').getByRole('button', { name: 'Cached 1' }))
@@ -111,7 +112,7 @@ describe('Query Logs: the cards of the page on screen', () => {
     const user = userEvent.setup()
     const query = setUp()
     render(<Logs token="t" sub="Query Logs" />)
-    await queried(user)
+    await queried()
     await user.click(card('RCODE').getByRole('button', { name: 'NX Domain 1' }))
     await vi.waitFor(() => expect(card('RCODE').getByRole('button', { name: 'NX Domain 1' })).toHaveAttribute('aria-pressed', 'true'))
 
@@ -123,7 +124,7 @@ describe('Query Logs: the cards of the page on screen', () => {
     const user = userEvent.setup()
     const query = setUp()
     render(<Logs token="t" sub="Query Logs" />)
-    await queried(user)
+    await queried()
     await user.click(card('Top Clients').getByRole('button', { name: '10.0.0.9 1' }))
     expect(query.mock.calls[1][1]).toMatchObject({ clientIpAddress: '10.0.0.9' })
     await user.click(card('Top Domains').getByRole('button', { name: 'other.example 1' }))
@@ -137,11 +138,6 @@ describe('Query Logs: the cards of the page on screen', () => {
       const query = setUp()
       render(<Logs token="t" sub="Query Logs" />)
       // With fake clocks `findBy*` does not work (CONVENTIONS.md, Tests).
-      await vi.waitFor(() => expect(screen.queryByLabelText('App Name')).toBeInTheDocument())
-      /* The filters reach the ref Query reads in an effect after the app lands; a
-         loaded machine could press Query before it and get upstream's `Missing!`. */
-      await vi.advanceTimersByTimeAsync(0)
-      await user.click(screen.getByRole('button', { name: 'Query' }))
       await vi.waitFor(() => expect(screen.queryByTitle('ads.example')).toBeInTheDocument())
       await user.click(screen.getByLabelText('Live Update'))
       await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(2))
@@ -170,6 +166,7 @@ describe('Query Logs: what Live Update brings', () => {
       const query = setUp()
       render(<Logs token="t" sub="Query Logs" />)
       await vi.waitFor(() => expect(screen.queryByLabelText('App Name')).toBeInTheDocument())
+      await afterOpeningQuery(query)
       await user.click(screen.getByLabelText('Live Update'))
       await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(1))
       await vi.waitFor(() => expect(screen.queryByTitle('ads.example')).toBeInTheDocument())
@@ -239,9 +236,12 @@ describe('Query Logs: one line per row', () => {
 describe('Query Logs: the query in the address bar', () => {
   it('is written once a query lands: what it sent and the page the server answered', async () => {
     const user = userEvent.setup()
-    setUp(page({ pageNumber: 3 }))
+    const query = setUp()
     render(<Logs token="t" sub="Query Logs" />)
     await screen.findByLabelText('App Name')
+    /* The opening query answers page 1 of the reset form, which the bar leaves out. */
+    await afterOpeningQuery(query)
+    query.mockResolvedValue({ kind: 'ok', data: { response: page({ pageNumber: 3 }) } } as never)
     await user.type(screen.getByLabelText('Domain'), '*.example')
     expect(window.location.search).toBe('')
     await user.click(screen.getByRole('button', { name: 'Query' }))
