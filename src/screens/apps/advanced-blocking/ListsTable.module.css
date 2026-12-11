@@ -1,5 +1,8 @@
 /* The `Lists` panel of a group (`ListsTable.tsx`). */
 
+/* The title's buttons, together on the right as in Clients. */
+.tools { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-3); }
+
 .add { display: grid; grid-template-columns: calc(var(--s-11) * 10) minmax(0, 1fr) auto; gap: var(--s-5); }
 
 .empty { padding: var(--s-10); margin: 0 var(--s-10) var(--s-10); border: 1px dashed var(--line); border-radius: var(--r-3); font-size: var(--t-3); color: var(--mute); text-align: center; }

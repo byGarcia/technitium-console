@@ -27,6 +27,7 @@ import {
   pendingSections,
   removeList,
   removeRow,
+  replaceLists,
   serializeConfig,
   setGeneral,
   setGroup,
@@ -444,6 +445,9 @@ export function AdvancedBlocking({
                   onAddList={(kind, url) => setModel((m) => (m == null ? m : addList(m, g.id, kind, url)))}
                   onChangeList={(listId, patch) => setModel((m) => (m == null ? m : setList(m, g.id, listId, patch)))}
                   onRemoveList={(listId) => setModel((m) => (m == null ? m : removeList(m, g.id, listId)))}
+                  onReplaceLists={(changes) =>
+                    setModel((m) => (m == null ? m : changes.reduce((out, c) => replaceLists(out, g.id, c.kind, c.entries), m)))
+                  }
                 />
               </section>
             ))}

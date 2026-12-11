@@ -1,0 +1,56 @@
+/* `Edit lists as text` (`ListsAsText.tsx`): the kinds in a column, the text beside them. */
+
+.split { display: grid; grid-template-columns: calc(var(--s-12) * 5) minmax(0, 1fr); gap: var(--s-11); align-items: start; }
+
+.kinds { display: flex; flex-direction: column; gap: var(--s-9); }
+.group { display: flex; flex-direction: column; gap: var(--s-1); }
+/* The tone's word heads its kinds, in the colour the row draws it with. */
+.tone { padding: 0 var(--s-5) var(--s-3); font-size: var(--t-1); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/*
+A kind. Chosen, it is drawn as the sidebar draws where you are (`app/Shell.module.css`):
+`--nav-active` with its inset line. The fill does not say "picked": the other kinds
+keep their drafts, and the dialog applies them all.
+*/
+.tab {
+  display: flex; align-items: center; gap: var(--s-4);
+  min-height: var(--field-height);
+  padding: 0 var(--s-5);
+  border: 0; border-radius: var(--r-2);
+  background: none; color: var(--mute);
+  font: inherit; font-size: var(--t-4); text-align: left;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.tab:hover { background: var(--nav-hover); color: var(--ink); }
+.tab[aria-selected='true'] { background: var(--nav-active); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--nav-active-line); }
+.tab:focus-visible { outline: var(--focus); outline-offset: var(--focus-offset); }
+.word { flex: 1; min-width: 0; }
+/* Amber, because it is a change the user made and can still take back with Cancel. */
+.dot { flex: none; width: var(--s-3); height: var(--s-3); border-radius: var(--r-full); background: var(--acc); }
+.count { flex: none; min-width: var(--s-11); font-size: var(--t-3); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; color: var(--mute); }
+/* Zero is a figure and is drawn; it just steps back. */
+.zero { color: var(--faint); }
+
+.pane { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
+.help { margin: 0; font-size: var(--t-3); line-height: 1.5; color: var(--mute); }
+.help code { padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--pan2); font-family: var(--font-mono); letter-spacing: -0.04em; color: var(--ink); }
+/* Shorter than a whole file (22rem), so the dialog keeps its actions in view on a laptop. */
+.area > div:first-child { height: calc(var(--s-12) * 9); }
+.figure { font-variant-numeric: tabular-nums; }
+.warn { margin-left: auto; color: var(--warn); }
+
+/*
+`--bp-stack`: the kinds go over the text, a line for Block and one for Allow. Not a
+strip that scrolls: at 390 that hid the chosen kind when it was an Allow one.
+*/
+@media (max-width: 560px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+  .kinds { gap: var(--s-3); }
+  .group { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+  .tone { width: calc(var(--s-11) * 2 + var(--s-5)); padding: 0; }
+  .tab { min-height: calc(var(--field-height) - var(--s-3)); padding: 0 var(--s-4); }
+  .count { min-width: 0; }
+  .figure { white-space: nowrap; }
+  .warn { margin-left: 0; }
+}

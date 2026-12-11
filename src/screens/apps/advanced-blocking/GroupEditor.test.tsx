@@ -43,6 +43,7 @@ function draw(g: GroupModel, over: { clients?: string[]; problems?: Problem[]; s
     onAddList: vi.fn(),
     onChangeList: vi.fn(),
     onRemoveList: vi.fn(),
+    onReplaceLists: vi.fn(),
   }
   return { ...props, ...render(<GroupEditor {...props} />) }
 }
@@ -186,6 +187,7 @@ describe('domains and patterns', () => {
         onAddList={props.onAddList}
         onChangeList={props.onChangeList}
         onRemoveList={props.onRemoveList}
+        onReplaceLists={props.onReplaceLists}
       />,
     )
     expect(screen.getByLabelText('Blocked regex')).toHaveValue('')

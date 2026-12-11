@@ -24,6 +24,7 @@ function draw(lists: ListRow[], over: { problems?: Problem[]; showProblems?: boo
     onAddList: vi.fn(),
     onChangeList: vi.fn(),
     onRemoveList: vi.fn(),
+    onReplaceLists: vi.fn(),
   }
   return { ...props, ...render(<ListsTable {...props} />) }
 }
@@ -292,6 +293,7 @@ describe('the problems of a row', () => {
           onAddList={() => {}}
           onRemoveList={() => {}}
           onChangeList={(_, patch) => setUrl(patch.url ?? url)}
+          onReplaceLists={() => {}}
         />
       )
     }
@@ -299,5 +301,30 @@ describe('the problems of a row', () => {
     fireEvent.change(screen.getByLabelText('URL of nope'), { target: { value: URL_A } })
     expect(screen.getByLabelText(`URL of ${URL_A}`)).toHaveValue(URL_A)
     expect(screen.queryByText('Odd URL.')).not.toBeInTheDocument()
+  })
+})
+
+/* For #51. */
+describe('Edit as text', () => {
+  it('opens on the kind of the add row, and applies only the kinds whose URLs or notes changed', async () => {
+    const u = userEvent.setup()
+    const { onReplaceLists } = draw([row('blockListUrls', URL_A), row('allowListUrls', URL_B, { note: 'school' })])
+    await u.click(screen.getByRole('combobox', { name: 'Kind of list' }))
+    await u.click(screen.getByRole('option', { name: 'Allow: domain list' }))
+    await u.click(screen.getByRole('button', { name: 'Edit as text' }))
+
+    const area = screen.getByLabelText('URLs of Allow: domain list')
+    expect(area).toHaveValue(`// school\n${URL_B}`)
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
+
+    fireEvent.change(area, { target: { value: `// school\n${URL_B}\n"${URL_A}",` } })
+    await u.click(screen.getByRole('tab', { name: 'Block: domain list' }))
+    expect(screen.getByLabelText('URLs of Block: domain list')).toHaveValue(URL_A)
+    await u.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(onReplaceLists).toHaveBeenCalledWith([
+      { kind: 'allowListUrls', entries: [{ url: URL_B, note: 'school' }, { url: URL_A, note: '' }] },
+    ])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

@@ -644,3 +644,23 @@ export function setList(m: EditorModel, groupId: string, listId: string, patch: 
 export function removeList(m: EditorModel, groupId: string, listId: string): EditorModel {
   return withLists(m, groupId, (lists) => lists.filter((l) => l.id !== listId))
 }
+
+/*
+Every list of one kind, from `Edit lists as text` (for #51), in the order given. A URL
+that was already a row of that kind takes that row (the first one not yet taken), so it
+keeps its own answer, its addresses and its place in the document; only its note is the
+one given, and a note given as it was read keeps its comments as they were written.
+Every other URL is a new row, and a row whose URL is not given any more is gone.
+*/
+export function replaceLists(m: EditorModel, groupId: string, kind: ListKind, entries: { url: string; note: string }[]): EditorModel {
+  let next = Number(nextId(m).slice(1))
+  return withLists(m, groupId, (lists) => {
+    const free = lists.filter((l) => l.kind === kind)
+    const rows = entries.map((e): ListRow => {
+      const i = free.findIndex((l) => l.url === e.url)
+      if (i >= 0) return { ...free.splice(i, 1)[0], note: e.note }
+      return { id: `n${next++}`, kind, url: e.url, answer: 'group', addresses: '', note: e.note, node: null }
+    })
+    return LIST_KINDS.flatMap((k) => (k === kind ? rows : lists.filter((l) => l.kind === k)))
+  })
+}

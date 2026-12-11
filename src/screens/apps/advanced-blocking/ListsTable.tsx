@@ -10,6 +10,8 @@ import { Radios } from '../../../ui/PanelForm'
 import { Tag } from '../../../ui/Tag'
 import { UrlText } from '../../../ui/UrlText'
 import type { ListKind, ListPatch, ListRow } from './config-model'
+import { ListsAsText } from './ListsAsText'
+import type { TextEntry } from './lists-text'
 import type { Problem } from './validate'
 import { FieldMessages, counted, fieldAttrs, fieldStyles, problemsAt } from './EditorField'
 import styles from './ListsTable.module.css'
@@ -65,6 +67,9 @@ function rowNames(rows: ListRow[]): string[] {
 
 type RowPatch = ListPatch
 
+/** What `Edit lists as text` applies: the URLs and notes of each kind it changed. */
+export type ListsChange = { kind: ListKind; entries: TextEntry[] }
+
 interface ListsProps {
   lists: ListRow[]
   problems: Problem[]
@@ -72,6 +77,7 @@ interface ListsProps {
   onAddList: (kind: ListKind, url: string) => void
   onChangeList: (listId: string, patch: RowPatch) => void
   onRemoveList: (listId: string) => void
+  onReplaceLists: (changes: ListsChange[]) => void
 }
 
 /* The panel's rows are not a `ui/Table`, so they are their own group for the
@@ -84,9 +90,10 @@ export function ListsTable(props: ListsProps) {
   )
 }
 
-function Lists({ lists, problems, showProblems, onAddList, onChangeList, onRemoveList }: ListsProps) {
+function Lists({ lists, problems, showProblems, onAddList, onChangeList, onRemoveList, onReplaceLists }: ListsProps) {
   const [kind, setKind] = useState<ListKind>('blockListUrls')
   const [url, setUrl] = useState('')
+  const [asText, setAsText] = useState(false)
 
   const rows = KINDS.flatMap((k) => lists.filter((l) => l.kind === k.key))
   const names = rowNames(rows)
@@ -106,7 +113,21 @@ function Lists({ lists, problems, showProblems, onAddList, onChangeList, onRemov
   }
 
   return (
-    <Panel title="Lists" actions={<ExpandAll label />}>
+    <Panel
+      title="Lists"
+      actions={
+        <span className={styles.tools}>
+          {/* It opens on the kind the add row has chosen (for #51). */}
+          <Button size="sm" lead="edit" onClick={() => setAsText(true)}>
+            Edit as text
+          </Button>
+          <ExpandAll label />
+        </span>
+      }
+    >
+      {asText && (
+        <ListsAsText open onOpenChange={setAsText} lists={lists} initialKind={kind} onApply={onReplaceLists} />
+      )}
       <Body>
         <div className={styles.add}>
           <Select aria-label="Kind of list" value={kind} onChange={(e) => setKind(e.target.value as ListKind)}>

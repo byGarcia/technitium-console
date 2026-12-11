@@ -10,7 +10,7 @@ import { Radios } from '../../../ui/PanelForm'
 import type { GroupModel, ListKind, ListPatch, TextList } from './config-model'
 import type { Problem } from './validate'
 import { FieldMessages, counted, fieldAttrs, fieldStyles, problemsAt } from './EditorField'
-import { ListsTable } from './ListsTable'
+import { ListsTable, type ListsChange } from './ListsTable'
 import styles from './GroupEditor.module.css'
 
 /*
@@ -58,6 +58,7 @@ export function GroupEditor({
   onAddList,
   onChangeList,
   onRemoveList,
+  onReplaceLists,
 }: {
   group: GroupModel
   clients: string[]
@@ -69,6 +70,7 @@ export function GroupEditor({
   onAddList: (kind: ListKind, url: string) => void
   onChangeList: (listId: string, patch: ListPatch) => void
   onRemoveList: (listId: string) => void
+  onReplaceLists: (changes: ListsChange[]) => void
 }) {
   const [regexAsked, setRegexAsked] = useState(false)
   const shownAt = (field: string) => problemsAt(problems, group.id, field, showProblems)
@@ -212,6 +214,7 @@ export function GroupEditor({
         onAddList={onAddList}
         onChangeList={onChangeList}
         onRemoveList={onRemoveList}
+        onReplaceLists={onReplaceLists}
       />
 
       {group.unknownKeys.length > 0 && (

@@ -9,6 +9,7 @@ import {
   pendingSections,
   removeList,
   removeRow,
+  replaceLists,
   serializeConfig,
   setGeneral,
   setGroup,
@@ -16,6 +17,7 @@ import {
   setRow,
   type EditorModel,
 } from './config-model'
+import { listsToText, parseListsText } from './lists-text'
 
 const corpus = import.meta.glob('./corpus/*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
@@ -640,6 +642,31 @@ describe('a config with comments', () => {
 
     const added = addList(m, group(m).id, 'blockListUrls', 'https://new.example/')
     expect(serializeConfig(added)).toBe(sourceWith('        "https://plain.example/"', '        "https://plain.example/",\n        "https://new.example/"'))
+  })
+
+  /* For #51: `Edit lists as text` writes through `replaceLists`. */
+  it('the lists given back as the text showed them change nothing, comments and all', () => {
+    const m = commented()
+    const kind = 'blockListUrls'
+    const { entries } = parseListsText(listsToText(group(m).lists.filter((l) => l.kind === kind)))
+    const out = replaceLists(m, group(m).id, kind, entries)
+    expect(isUnchanged(out)).toBe(true)
+    expect(serializeConfig(out)).toBe(COMMENTED)
+  })
+
+  it('lists edited as text keep the answer and comments of a URL still there, and only the lists given', () => {
+    const m = commented()
+    const nx = setList(m, group(m).id, byUrl(m, 'https://oisd.example/big').id, { answer: 'nx' })
+    const out = replaceLists(nx, group(m).id, 'blockListUrls', [
+      { url: 'https://new.example/', note: 'fresh' },
+      { url: 'https://oisd.example/big', note: 'OISD big slow to load' },
+    ])
+    expect(serializeConfig(out)).toBe(
+      sourceWith(
+        '        // Steven Black, unified hosts\n        "https://sb.example/hosts",\n        /* OISD\n           big */\n        "https://oisd.example/big", // slow to load\n        "https://plain.example/"',
+        '        // fresh\n        "https://new.example/",\n        /* OISD\n           big */\n        {\n          "url": "https://oisd.example/big",\n          "blockAsNxDomain": true\n        } // slow to load',
+      ),
+    )
   })
 
   it('a client row typed again, a renamed group and an edited text list keep theirs', () => {
