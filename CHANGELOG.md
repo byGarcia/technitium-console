@@ -13,7 +13,7 @@ also `technitiumServerMinimum` in its `package.json`, which is what the update n
 
 | Console | Technitium DNS Server | Notes |
 |---|---|---|
-| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.6 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
+| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.7 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
 | 1.3.x | 15.5.x, 15.6.x | Superseded by 1.4.x on the same server. Every screen redesigned for the phone, a Dashboard that compares periods, Cache in one panel. |
 | 1.2.x | 15.5.x, 15.6.x | Superseded by 1.3.x on the same server. Allowed and Blocked become one Blocking section, a light theme, and the console comes as an image for Docker. Supports a console folder of its own (`DNS_SERVER_WEB_SERVICE_WWW_FOLDER_PATH`), so server updates leave it alone. |
 | 1.1.x | 15.5.x | Superseded by 1.2.x on the same server. If you stay on it, use 1.1.3: earlier ones flood the server from Cache, Allowed and Blocked. |
@@ -24,7 +24,13 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ---
 
-## Unreleased
+## v1.4.7 (2026-12-16)
+
+**Edit an Advanced Blocking group's lists as text, a header of its own for each group in that
+editor, and Query Logs opening with the newest queries.** Every feature of the stock console works
+as before, through the same API.
+
+Thanks to @Jack2333a, who asked for all three.
 
 ### Added
 
@@ -32,18 +38,21 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   group's Lists panel, opens the group's list URLs one kind at a time, one URL per line, with a
   `//` line above a URL as its note. Paste a set of URLs or tidy them up, and `Apply` puts them
   in the group, to be saved like any other change. A URL that was already there keeps its own
-  answer and its comments; lines pasted from the JSON may keep their quotes and commas.
+  answer and its comments; lines pasted from the JSON may keep their quotes and commas. Asked
+  for by @Jack2333a in [#51](https://github.com/byGarcia/technitium-console/issues/51).
 
 ### Changed
 
 - **Query Logs opens with the newest queries.** Opening the screen used to show only the form,
   and the list stayed empty until Query was pressed. It now runs the query once on arrival with
   the form as it starts (the first logging app, page 1, newest first, no filters), as pressing
-  Query would. With no logging app installed nothing is asked.
+  Query would. With no logging app installed nothing is asked. Reported by @Jack2333a in
+  [#50](https://github.com/byGarcia/technitium-console/issues/50).
 - **Each group in the Advanced Blocking editor has a header of its own.** A group is several
   panels in a row, and one group ran into the next. Every group now starts under a rule in the
   accent colour, with its name larger and `Delete group` beside it; the first panel is
-  `Group settings`.
+  `Group settings`. Reported by @Jack2333a in
+  [#49](https://github.com/byGarcia/technitium-console/issues/49).
 
 ## v1.4.6 (2026-12-09)
 
