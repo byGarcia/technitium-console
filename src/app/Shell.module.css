@@ -1,8 +1,18 @@
 /* Side panel with nested sub-items. Decided by measuring: 72 px of chrome
    against 163 with tabs on top, and the second row of stacked tabs disappears. */
-.shell { min-height:100vh; background:var(--bg); color:var(--ink); display:grid; grid-template-columns:216px 1fr; align-items:start; }
+.shell { --side-w: 216px; min-height:100vh; background:var(--bg); color:var(--ink); display:grid; grid-template-columns:var(--side-w) 1fr; align-items:start; }
 .side { background:var(--side); border-right:1px solid var(--line2); align-self:stretch; position:sticky; top:0; height:100vh; overflow:hidden; display:flex; flex-direction:column; }
-.sbrand { flex:none; display:flex; align-items:center; gap: var(--s-6); padding: 0 var(--s-10); height:60px; border-bottom:1px solid var(--line); font-weight: 600; letter-spacing:-.01em; color:var(--ink); }
+/*
+On the float layer (#53). Being sticky, the side panel is a stacking context of its
+own, so whatever floats out of it (the edge handle's label, the collapsed rail's labels
+and panels) could rise no higher than the panel itself: the page's sticky bars and
+headers painted over them. Dialogs and notices stay above; the drawer below 900 px
+sets its own layer.
+*/
+@media (min-width: 901px) { .side { z-index: var(--layer-float); } }
+/* The mark sits on the column the section icons are centred on (27 px), open or
+   collapsed, so collapsing moves nothing that stays. */
+.sbrand { flex:none; display:flex; align-items:center; gap: var(--s-6); padding: 0 var(--s-8); height:60px; border-bottom:1px solid var(--line); font-weight: 600; letter-spacing:-.01em; color:var(--ink); }
 /*
 Technitium's maze, not a "T" in an amber square: the initial was our own
 invention, and replacing someone else's product's mark with a letter of our own
@@ -185,6 +195,141 @@ looking at it from a phone when something has stopped resolving.
 }
 
 /*
+THE COLLAPSED SIDEBAR (issue #53, CONVENTIONS.md deviation 61).
+
+The user's choice, on a wide screen only: the sidebar narrows to a rail of icons and
+the page takes the 162 px it gives back, which is what Query Logs and Advanced
+Blocking's tables were asking for.
+
+It is a clip, not a second layout. Nothing that stays moves sideways: the brand mark, the
+search icon and every section icon sit on one column, centred at 27 px from the
+left edge, in both states (`.sbrand`'s padding, `.find`'s, and the entries' own
+`--s-6` plus `--s-7` put them there). The rail is that column twice, 54 px; the
+labels stay in their links, so every link keeps its name, and are faded and cut off
+by the narrower sidebar. A group's heading becomes a short rule where its word was,
+so the groups still read as groups, and the space it gives back (100 px over the five)
+is what lets the whole list fit a 768 px window. The only other things that change
+places are the ones with no room left: the
+unfolded sub-sections go to a panel beside their entry (`RailEntry.tsx`), the
+server's card becomes a tile, the account its initial, and each Update or blocking
+word becomes a dot on the corner of what it marks.
+*/
+.shell[data-rail='true'] { --side-w: 54px; }
+.label { min-width: 0; overflow: hidden; transition: opacity var(--t-fast); }
+.brandText, .findText, .findKeys { transition: opacity var(--t-fast); }
+.ico { position: relative; }
+.ico > svg { transition: transform var(--t-medium); }
+.markAt { position: relative; display: inline-flex; flex: none; }
+.pinAt { position: absolute; top: -6px; right: -6px; display: flex; }
+
+.shell[data-rail='true'] .label,
+.shell[data-rail='true'] .brandText,
+.shell[data-rail='true'] .findText,
+.shell[data-rail='true'] .findKeys { opacity: 0; pointer-events: none; }
+.shell[data-rail='true'] .s { overflow: hidden; }
+/* The icon is all there is of the entry: it grows a step (`--ico-rail`, from the
+   Dashboard design), from its own centre, so it does not leave the column. */
+.shell[data-rail='true'] .ico > svg { transform: scale(1.125); }
+/*
+No scrollbar in 54 px (it would push the icons off their column). When the list is
+taller than the window, its foot fades out instead, which says there is more, and the
+fade lifts as the list reaches its end. It is driven by the list's own scroll: a list
+that does not scroll has no timeline, so nothing fades, and a browser without scroll
+timelines draws no fade at all, which is the plain rail.
+
+The fade is a veil of the sidebar's colour pinned to the list's foot, NOT a mask on
+the list: a mask clips everything inside the list, and the entries' labels and panels
+(`RailEntry`), fixed as they are, are inside it. With a mask they were not drawn.
+*/
+@keyframes rail-fade { from { opacity: 1; } to { opacity: 0; } }
+.shell[data-rail='true'] .slist {
+  padding-top: var(--s-7);
+  padding-bottom: var(--s-7);
+  scrollbar-width: none;
+  overflow-x: hidden;
+}
+.shell[data-rail='true'] .slist::after {
+  content: '';
+  position: sticky;
+  bottom: calc(-1 * var(--s-7));
+  flex: none;
+  height: var(--s-12);
+  margin-top: calc(-1 * var(--s-12));
+  background: linear-gradient(to bottom, transparent, var(--side));
+  pointer-events: none;
+  opacity: 0;
+  animation: rail-fade linear both;
+  animation-timeline: scroll(nearest);
+}
+.heading, .group + .group { transition: color var(--t-fast), line-height var(--t-medium), padding var(--t-medium), margin var(--t-medium); }
+.shell[data-rail='true'] .heading { position: relative; color: transparent; line-height: 0; padding-bottom: var(--s-4); }
+.shell[data-rail='true'] .group + .group { margin-top: var(--s-4); }
+.shell[data-rail='true'] .heading::after {
+  content: '';
+  position: absolute;
+  left: var(--s-7);
+  top: 0;
+  width: 16px;
+  height: 1px;
+  background: var(--line);
+}
+.shell[data-rail='true'] .footSide { padding: var(--s-6); }
+
+/* A mark on an icon's corner: Lists' unsaved changes, or blocking off or paused. */
+.icoMark { position: absolute; top: -3px; right: -4px; display: flex; }
+.icoMark > .subMark { margin-left: 0; box-shadow: 0 0 0 2px var(--side); }
+
+/*
+The handle on the sidebar's edge. Level with the brand and centred on the border it
+moves, so it travels with that border and is in the same place relative to the
+sidebar in both states. A disc of the sidebar's colour, ringed with its border's
+line: it reads as a knot in that line, not as a button dropped on the page.
+*/
+.edge {
+  position: fixed;
+  z-index: var(--layer-sticky);
+  top: 19px;
+  left: calc(var(--side-w) - 11px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--side);
+  color: var(--faint);
+  cursor: pointer;
+  transition: left var(--t-medium), color var(--t-fast), border-color var(--t-fast), background var(--t-fast);
+}
+.edge:hover { color: var(--ink); border-color: var(--line-hover); background: var(--pan2); }
+.edge:focus-visible { outline: var(--focus); outline-offset: 2px; }
+/* A larger target than the disc it draws, as the console's small controls have. */
+.edge::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+
+/* The server's card, collapsed: a tile with the server's glyph. */
+.serverRail {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-3);
+  color: var(--faint);
+}
+.tipLines { display: flex; flex-direction: column; gap: var(--s-1); }
+.tipName { font: 500 var(--t-2)/1.3 var(--font-mono); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell { transition: grid-template-columns var(--t-medium); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge, .ico > svg { transition: none; }
+}
+
+/*
 The chrome slot: where a screen can put a control that reframes everything below
 it: today only the Dashboard's node selector.
 
@@ -219,8 +364,10 @@ title, the domain heading what is said about that server.
 The command palette's door (2026-11-06, deviation 26): a field-shaped button under
 the brand, with the shortcut at its end. It opens the palette; it types nothing.
 */
-.find { flex: none; display: flex; align-items: center; gap: var(--s-5); margin: var(--s-8) var(--s-6) 0; padding: 0 var(--s-6); height: 30px; border: 1px solid var(--line2); border-radius: var(--r-2); background: transparent; color: var(--faint); font: 400 var(--t-3)/1 var(--font-ui); cursor: pointer; text-align: left; transition: border-color var(--t-fast), color var(--t-fast); }
+.find { flex: none; display: flex; align-items: center; gap: var(--s-5); margin: var(--s-8) var(--s-6) 0; padding: 0 var(--s-7); overflow: hidden; height: 30px; border: 1px solid var(--line2); border-radius: var(--r-2); background: transparent; color: var(--faint); font: 400 var(--t-3)/1 var(--font-ui); cursor: pointer; text-align: left; transition: border-color var(--t-fast), color var(--t-fast); }
 .find:hover { border-color: var(--line-hover); color: var(--mute); }
+/* The icon never gives way: collapsed (#53), it is all the field shows. */
+.find > svg { flex: none; }
 .find:focus-visible { outline: var(--focus); outline-offset: 1px; }
 .findText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .findKeys { flex: none; padding: 1px var(--s-3); border: 1px solid var(--line); border-radius: var(--r-1); font: 500 var(--t-1)/1.2 var(--font-ui); color: var(--faint); background: var(--pan); }

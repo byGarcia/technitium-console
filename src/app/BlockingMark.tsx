@@ -13,14 +13,27 @@ word is drawn and hidden from assistive technology, which already has the
 sentence. The Shell puts the same sentence in the link's `title`.
 */
 
-export function BlockingMark({ mark }: { mark: Mark | null }) {
+/*
+In the collapsed sidebar (#53) the word has no room: the mark is a dot on the icon's
+corner, in the same tone, and the word goes to the panel the entry opens. The dot is
+drawn only; the sentence still goes after the label (`BlockingWords`), since the icon
+comes before it and the name must read `Blocking, paused until 14:30`.
+*/
+export function BlockingMark({ mark, dot = false }: { mark: Mark | null; dot?: boolean }) {
   if (mark == null) return null
+  if (dot) return <span className={styles.dot} data-tone={mark.tone} aria-hidden="true" />
   return (
     <>
-      <span className={text.sr}>{mark.label.replace(/^Blocking/, '')}</span>
+      <BlockingWords mark={mark} />
       <span className={styles.mark} data-tone={mark.tone} aria-hidden="true">
         {mark.text}
       </span>
     </>
   )
+}
+
+/** The mark's sentence for assistive technology, after the entry's label. */
+export function BlockingWords({ mark }: { mark: Mark | null }) {
+  if (mark == null) return null
+  return <span className={text.sr}>{mark.label.replace(/^Blocking/, '')}</span>
 }

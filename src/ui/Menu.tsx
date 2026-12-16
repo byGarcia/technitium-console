@@ -1,6 +1,7 @@
 import { Button } from './Button'
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import styles from './Menu.module.css'
+import textStyles from './text.module.css'
 import { Icon, type IconName } from './Icon'
 import { RouteLink } from './RouteLink'
 import type { Route } from '../app/route'
@@ -61,8 +62,14 @@ export function Menu({
   icon = 'plus',
   size = 'sm',
   alignTo,
+  rail = false,
   children,
 }: {
+  /**
+   * The row trigger in the collapsed sidebar (#53): the initial alone, its text kept
+   * for assistive technology and shown beside it on hover and focus.
+   */
+  rail?: boolean
   /** Accessible name; it is all there is when it carries no visible label. */
   label: string
   /** Visible text. Without it, the button is the compact `⋮` of a row. */
@@ -118,7 +125,7 @@ export function Menu({
   It never describes (the text is the name) and stays shut while the menu is open,
   so it cannot cover the list.
   */
-  const tip = useTooltip({ text: label, placement: 'top', anchor: trigger, describe: false, off: open })
+  const tip = useTooltip({ text: label, placement: rail ? 'right' : 'top', anchor: trigger, describe: false, off: open })
   const compact = !asRow && text == null
 
   /*
@@ -254,13 +261,15 @@ export function Menu({
           type="button"
           className={styles.row}
           data-initial={typeof text === 'string' ? text.trim().charAt(0).toUpperCase() || undefined : undefined}
+          data-rail={rail || undefined}
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={toggleOpen}
           onKeyDown={onTriggerKeyDown}
+          {...(rail ? tip.events : {})}
         >
-          {text}
-          <Icon name="chevronDown" size={12} />
+          {rail ? <span className={textStyles.sr}>{text}</span> : text}
+          {!rail && <Icon name="chevronDown" size={12} />}
         </button>
       ) : (
         <Button
@@ -285,7 +294,7 @@ export function Menu({
           )}
         </Button>
       )}
-      {compact && tip.bubble}
+      {(compact || (asRow && rail)) && tip.bubble}
       {open && box && (
         <div
           className={styles.menuList}

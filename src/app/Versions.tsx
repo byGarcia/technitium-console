@@ -37,8 +37,10 @@ export interface VersionMarks {
   consoleMark: ReactNode
 }
 
-export function Versions({ token, serverVersion, domain, markHidden = false, canCheckConsole = false, children }: {
+export function Versions({ token, serverVersion, domain, markHidden = false, canCheckConsole = false, compact = false, children }: {
   token: string
+  /* The collapsed sidebar (#53): each mark is its dot alone, the word kept hidden. */
+  compact?: boolean
   /**
    * Since 2026-11-06 the sidebar draws the versions where they belong: this
    * console's beside its name at the top, the server's under the account at the
@@ -101,7 +103,8 @@ export function Versions({ token, serverVersion, domain, markHidden = false, can
 
   /* main.js: when the feed sends no title, upstream writes this one itself. */
   const title = info?.updateTitle ?? 'New Update Available!'
-  const markClass = children != null ? styles.chip : styles.mark
+  const markClass = children == null ? styles.mark : compact ? styles.pin : styles.chip
+  const word = compact ? <span className={text.sr}>Update</span> : 'Update'
   const serverMark = info && !markHidden && (
     <button
       type="button"
@@ -111,7 +114,7 @@ export function Versions({ token, serverVersion, domain, markHidden = false, can
       aria-label="DNS Server update available"
     >
       <span className={styles.dot} aria-hidden="true" />
-      Update
+      {word}
     </button>
   )
   const consoleMark = consoleLatest && !markHidden && (
@@ -123,7 +126,7 @@ export function Versions({ token, serverVersion, domain, markHidden = false, can
       aria-label="Web Console update available"
     >
       <span className={styles.dot} aria-hidden="true" />
-      Update
+      {word}
     </button>
   )
 

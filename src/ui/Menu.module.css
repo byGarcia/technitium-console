@@ -54,6 +54,9 @@ with `::before`, so it is not text: the button's name stays the account's name.
 }
 .row[data-initial] { justify-content: flex-start; gap: 0; }
 .row[data-initial] > svg { margin-left: auto; }
+/* In the collapsed sidebar the initial is the whole trigger, centred in the rail. */
+.row[data-rail] { justify-content: center; padding: var(--s-2) 0; }
+.row[data-rail]::before { margin-right: 0; }
 .menuList { position:fixed; overflow-y:auto; z-index: var(--layer-float); min-width:170px; padding: var(--s-3); background:var(--pan2); border:1px solid var(--btn-line); border-radius: var(--r-3); box-shadow: var(--e-2), var(--edge); display:flex; flex-direction:column; animation: menu-in var(--t-fast); }
 
 /*

@@ -24,6 +24,16 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ---
 
+## Unreleased
+
+### Added
+
+- **Collapse the sidebar to a rail of icons.** The round handle on the sidebar's edge, level with
+  the brand, collapses it and gives the page 162 px more, for Query Logs, Advanced Blocking and
+  every wide table; the same handle, or the command palette, brings it back. Pointing at an icon
+  or tabbing to it shows its name, and Blocking, DHCP and Administration show their pages in a
+  panel beside the rail. This browser remembers the choice. Phones keep the menu as it was.
+
 ## v1.4.7 (2026-12-16)
 
 **Edit an Advanced Blocking group's lists as text, a header of its own for each group in that

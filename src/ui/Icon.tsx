@@ -35,6 +35,7 @@ export type IconName =
   | 'file' | 'eye' | 'copy'
   | 'external' | 'mail'
   | 'user' | 'theme' | 'clock' | 'bell' | 'bellOff' | 'logout'
+  | 'server'
 
 const PATHS: Record<IconName, ReactElement> = {
   // ── Leading a button's label (`ui/Button`, `lead`), 2026-11-05 ──────────
@@ -355,6 +356,15 @@ Same closed body and same arc as the rest: a grid of 24 and a stroke of
       <path d="M4 7h16" />
       <path d="M4 12h16" />
       <path d="M4 17h16" />
+    </>
+  ),
+  /* Two stacked units with a light each: the DNS server the session is on, where the
+     collapsed sidebar has no room for its domain (#53). */
+  server: (
+    <>
+      <rect x="4" y="4" width="16" height="7" rx="1.5" />
+      <rect x="4" y="13" width="16" height="7" rx="1.5" />
+      <path d="M8 7.5h.01M8 16.5h.01" />
     </>
   ),
   /* The three dots of a row menu. Filled, not stroked. */

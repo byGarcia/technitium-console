@@ -2465,6 +2465,26 @@ contract and SECURITY.md.
       as written. Every other URL is a new row, and a row whose URL is gone is removed;
     - **a note with no URL under it** is said under the text and not kept.
     Its words, OURS, are in the header comment of `ListsAsText.tsx`.
+61. **The sidebar collapses to a rail of icons** (Adrián's decision, 2026-12-16, asked for in #53;
+    `app/Shell.tsx`, `app/RailEntry.tsx`, `app/sidebar.ts`, the rail block of
+    `app/Shell.module.css`). Upstream has tabs across the top and nothing to collapse, so this
+    adds no call, no setting and no step to any screen; it only gives the page back 162 px:
+    - **a handle on the sidebar's edge**, level with the brand, collapses it to 54 px and expands
+      it again; the command palette offers the same step. The choice is kept by this browser
+      (`localStorage`, `sidebarCollapsed`), as the theme is, and applies only on a wide screen:
+      below 900 px the sidebar is the drawer, unchanged;
+    - **every entry keeps its link and its name**: the label stays in the link, faded and cut
+      off, and pointing at an entry or tabbing to it shows the label beside the rail;
+    - **Blocking, DHCP and Administration** show their sub-sections in a panel beside their
+      entry, on hover or focus, with the same links and the same `aria-current` as when they
+      unfold; Tab walks into the panel and out, Escape shuts it. Collapsed, the open section's
+      entry carries `aria-current="true"` and its sub-section in the panel `"page"`;
+    - **what had words becomes a dot** on the corner of what it marks: Update on the brand
+      mark and on the server, blocking off or paused on Blocking (the word goes to its panel),
+      Lists' unsaved changes on its section. The server's card becomes a tile whose two lines
+      are read aloud and shown beside it; the account menu opens from its initial.
+    Its words, OURS: `Collapse sidebar`, `Expand sidebar`, and the palette entries of the same
+    names.
 
 ## Four constraints the server imposes
 

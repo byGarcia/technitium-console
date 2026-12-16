@@ -1,0 +1,65 @@
+/*
+What floats beside an entry of the collapsed sidebar (`RailEntry.tsx`, #53).
+
+The box starts at the entry's own right edge and pads itself over to where it is
+drawn: that padding is the bridge the pointer crosses from the icon to the panel
+without leaving the entry. It is transparent and, for a label, takes no pointer at
+all, so a label never keeps itself open.
+*/
+.float {
+  position: fixed;
+  z-index: var(--layer-float);
+  /* From the entry's edge across the rail's margin, then the gap the menus keep. */
+  padding-left: calc(var(--s-6) + var(--s-3));
+}
+.float[data-kind='label'] { pointer-events: none; }
+
+/* The label: the console's tooltip (`ui/Tooltip.module.css`), word for word. */
+.label {
+  display: block;
+  padding: var(--s-3) var(--s-7);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--pan2);
+  color: var(--ink);
+  font: 400 var(--t-3)/1.45 var(--font-ui);
+  white-space: nowrap;
+  box-shadow: var(--e-2);
+}
+
+/* The panel: the menus' surface (`ui/Menu.module.css`, `.menuList`), holding the
+   sidebar's own sub-section links. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 176px;
+  padding: var(--s-3);
+  border: 1px solid var(--btn-line);
+  border-radius: var(--r-3);
+  background: var(--pan2);
+  box-shadow: var(--e-2), var(--edge);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-4) var(--s-7) var(--s-5);
+  margin-bottom: var(--s-1);
+  border-bottom: 1px solid var(--line);
+  font: 600 var(--t-4)/1.3 var(--font-ui);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* It arrives as the menus do: a fade and four pixels from the rail it hangs off. */
+@media (prefers-reduced-motion: no-preference) {
+  .label { animation: rail-tip-in 120ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .panel { animation: rail-panel-in var(--t-fast); }
+}
+@keyframes rail-tip-in {
+  from { opacity: 0; }
+}
+@keyframes rail-panel-in {
+  from { opacity: 0; transform: translateX(-4px); }
+}

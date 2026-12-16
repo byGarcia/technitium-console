@@ -21,6 +21,7 @@ export type Target =
   | { kind: 'logs'; domain: string | null; clientIp: string | null }
   | { kind: 'modal'; id: 'password' | 'twofa' | 'token' | 'theme' | 'timezone' }
   | { kind: 'theme'; choice: 'light' | 'dark' | 'system' }
+  | { kind: 'sidebar'; collapsed: boolean }
   | { kind: 'logout' }
 
 export type Group = 'Recent' | 'Actions' | 'Pages' | 'Zones' | 'Account'
@@ -99,7 +100,12 @@ export function actionItems(query: string, can: (section: string) => boolean): P
 }
 
 /** The account menu's entries, and the theme picked in one step. */
-export function accountItems(opts: { canChangePassword: boolean; canConfigure2fa: boolean }): PaletteItem[] {
+export function accountItems(opts: {
+  canChangePassword: boolean
+  canConfigure2fa: boolean
+  /** The step the sidebar's edge button takes now (#53); none while the sidebar is a drawer. */
+  sidebar?: 'collapse' | 'expand' | null
+}): PaletteItem[] {
   const out: PaletteItem[] = [
     { id: 'account:profile', group: 'Account', label: 'My Profile', hint: 'Page', icon: 'admin', target: { kind: 'route', section: 'profile', sub: null } },
   ]
@@ -111,6 +117,10 @@ export function accountItems(opts: { canChangePassword: boolean; canConfigure2fa
     { id: 'account:light', group: 'Account', label: 'Use the light theme', icon: 'eye', keywords: 'theme appearance', target: { kind: 'theme', choice: 'light' } },
     { id: 'account:dark', group: 'Account', label: 'Use the dark theme', icon: 'eye', keywords: 'theme appearance', target: { kind: 'theme', choice: 'dark' } },
     { id: 'account:system', group: 'Account', label: 'Use the system theme', icon: 'eye', keywords: 'theme appearance', target: { kind: 'theme', choice: 'system' } },
+  )
+  if (opts.sidebar === 'collapse') out.push({ id: 'account:sidebar', group: 'Account', label: 'Collapse sidebar', icon: 'chevronLeft', keywords: 'menu navigation rail hide', target: { kind: 'sidebar', collapsed: true } })
+  if (opts.sidebar === 'expand') out.push({ id: 'account:sidebar', group: 'Account', label: 'Expand sidebar', icon: 'chevronRight', keywords: 'menu navigation rail show', target: { kind: 'sidebar', collapsed: false } })
+  out.push(
     { id: 'account:logout', group: 'Account', label: 'Logout', icon: 'power', keywords: 'sign out', target: { kind: 'logout' } },
   )
   return out

@@ -20,3 +20,13 @@ only its outline, in the entry's own ink.
 }
 .mark[data-tone='acc'] { background: var(--acc-bg); border-color: var(--acc-bd); color: var(--acc-ink); }
 [data-active='true'] > .mark { background: transparent; border-color: currentColor; color: inherit; }
+/* The collapsed sidebar's dot (#53): on the icon's top right corner, cut out of the
+   icon by a ring of the sidebar's own colour. The Shell places it. */
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mute);
+  box-shadow: 0 0 0 2px var(--side);
+}
+.dot[data-tone='acc'] { background: var(--acc); }

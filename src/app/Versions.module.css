@@ -160,4 +160,24 @@ account. Amber, as the strip was, and no bigger than the version it rides on.
   cursor: pointer;
 }
 .chip:hover { background: var(--acc-tint-strong); }
+/*
+The chip in the collapsed sidebar (#53): no room for the word, so the beating dot
+alone, on a disc of the sidebar's own colour that cuts it out of the mark it sits
+on. The word stays for assistive technology; the button keeps its name and title.
+*/
+.pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--side);
+  cursor: pointer;
+}
+.pin > .dot { width: 8px; height: 8px; background: var(--acc); }
+.pin:hover > .dot { background: var(--acc-ink); }
+.pin:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 .chip:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }

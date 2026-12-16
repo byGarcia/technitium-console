@@ -39,13 +39,16 @@ import { ThisServerName } from '../ui/ClusterNodeSelect'
 import { FooterLinks } from '../ui/FooterLinks'
 import { Versions } from './Versions'
 import { useDrawerFocus } from './drawer-focus'
+import { RailEntry } from './RailEntry'
+import { readSidebarCollapsed, writeSidebarCollapsed } from './sidebar'
+import { useTooltip } from '../ui/Tooltip'
 import { useMedia } from '../lib/use-media'
 import { CommandPalette, PALETTE_KEYS } from './palette/CommandPalette'
 import { accountItems, actionItems, pageItems, zoneItem, type PaletteItem, type Target } from './palette/items'
 import { listAllZones } from '../api/zones'
 import { useTheme } from '../theme/useTheme'
 import { BrandMark } from './BrandMark'
-import { BlockingMark } from './BlockingMark'
+import { BlockingMark, BlockingWords } from './BlockingMark'
 import { useBlockingMark } from '../screens/blocking/blocking-state'
 import { Confirm } from '../ui/Confirm'
 import { guardedLeave } from './leave-guard'
@@ -170,6 +173,27 @@ export function Shell({
     setWasNarrow(narrow)
     if (!narrow) setDrawer(false)
   }
+  /*
+  The sidebar collapsed to its rail (issue #53, deviation 61): the user's choice, kept
+  by this browser. Only on a wide screen: below 900 px the sidebar is a drawer that is
+  already out of the way, so the choice waits there and comes back when the window
+  widens again.
+  */
+  const [collapsed, setCollapsed] = useState(readSidebarCollapsed)
+  const rail = collapsed && !narrow
+  const setSidebar = useCallback((value: boolean) => {
+    setCollapsed(value)
+    writeSidebarCollapsed(value)
+  }, [])
+  const edgeRef = useRef<HTMLButtonElement>(null)
+  const edgeLabel = rail ? 'Expand sidebar' : 'Collapse sidebar'
+  /* Shut from the click until the focus leaves: the handle travels with the edge, and a
+     label left open would stay where the handle was. */
+  const [edgeQuiet, setEdgeQuiet] = useState(false)
+  const edgeTip = useTooltip({ text: edgeLabel, placement: 'right', anchor: edgeRef, describe: false, off: edgeQuiet })
+  const findRef = useRef<HTMLButtonElement>(null)
+  const findTip = useTooltip({ text: `Search or jump to… (${PALETTE_KEYS})`, placement: 'right', anchor: findRef, describe: false })
+  const serverRef = useRef<HTMLDivElement>(null)
   const [modal, setModal] = useState<ModalId | null>(forcePasswordChange ? 'password' : null)
   /* The factory password travels only with the opening the login caused; from the
      user menu `showChangePasswordModal()` is called with nothing (main.js). */
@@ -245,6 +269,25 @@ export function Shell({
      (main.js:1194-1196 and 1228). */
   const [recordSettings, setRecordSettings] = useState<RecordSettings | null>(null)
   const info = session.info && serverInfo ? { ...session.info, ...serverInfo } : session.info
+  /* The collapsed sidebar's server tile (#53): its card's two lines, beside it. */
+  /* Memoised: the bubble measures itself again whenever its text changes. */
+  const serverDomain = info?.dnsServerDomain ?? ''
+  const serverVersion = info?.version ?? '—'
+  const serverTipText = useMemo(
+    () => (
+      <span className={styles.tipLines}>
+        <span className={styles.tipName}>{serverDomain}</span>
+        <span>DNS Server {serverVersion}</span>
+      </span>
+    ),
+    [serverDomain, serverVersion],
+  )
+  const serverTip = useTooltip({
+    text: serverTipText,
+    placement: 'right',
+    anchor: serverRef,
+    describe: false,
+  })
 
   // main.js: the document title carries the server domain and the version.
   const title = info ? `${info.dnsServerDomain} - Technitium DNS Server v${info.version}` : null
@@ -347,10 +390,11 @@ export function Shell({
         ...accountItems({
           canChangePassword: session.type !== 'RemoteSSO' && session.type !== 'RemoteLDAP',
           canConfigure2fa: session.type !== 'RemoteSSO',
+          sidebar: narrow ? null : rail ? 'expand' : 'collapse',
         }),
       ]
     },
-    [sections, permissions, zoneItems, session.type],
+    [sections, permissions, zoneItems, session.type, narrow, rail],
   )
 
   /* A recent entry was kept in this browser, maybe by another account: it is shown
@@ -378,11 +422,14 @@ export function Shell({
           if (t.id === 'password') return session.type !== 'RemoteSSO' && session.type !== 'RemoteLDAP'
           if (t.id === 'twofa') return session.type !== 'RemoteSSO'
           return true
+        /* A recent `Collapse sidebar` is not offered while it is already collapsed. */
+        case 'sidebar':
+          return !narrow && t.collapsed !== rail
         default:
           return true
       }
     },
-    [sections, permissions, zoneItems, session.type],
+    [sections, permissions, zoneItems, session.type, narrow, rail],
   )
 
   function runTarget(t: Target) {
@@ -407,6 +454,9 @@ export function Shell({
         return
       case 'theme':
         theme.setChoice(t.choice)
+        return
+      case 'sidebar':
+        setSidebar(t.collapsed)
         return
       case 'logout':
         guardedLeave(null, onLogout)
@@ -527,7 +577,7 @@ export function Shell({
     <ThisServerName.Provider value={info?.dnsServerDomain ?? session.info?.dnsServerDomain ?? ''}>
     <SlotProvider>
       {(slot) => (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-rail={rail}>
       {drawer && (
         <button
           type="button"
@@ -549,11 +599,16 @@ export function Shell({
           domain={info?.dnsServerDomain}
           markHidden={markHidden}
           canCheckConsole={permissions?.DnsClient?.canView === true}
+          compact={rail}
         >
           {({ serverMark, consoleMark }) => (
         <>
         <div className={styles.sbrand}>
-          <BrandMark size={30} />
+          {/* Collapsed, the console's Update rides on the mark's corner (#53). */}
+          <span className={styles.markAt}>
+            <BrandMark size={30} />
+            {rail && consoleMark && <span className={styles.pinAt}>{consoleMark}</span>}
+          </span>
           <span className={styles.brandText}>
             <span className={styles.brandLine}>
               <span className={styles.brandName}>Technitium</span>
@@ -563,15 +618,55 @@ export function Shell({
             </span>
             <span className={styles.brandLine}>
               <span className={styles.brandSub}>Console</span>
-              {consoleMark}
+              {!rail && consoleMark}
             </span>
           </span>
         </div>
+        {/*
+        The sidebar's own edge, as a handle (#53, deviation 61): it sits on the border
+        it moves, level with the brand, and travels with it, so it is in the same place
+        relative to the sidebar open or collapsed. Never on a narrow screen, where the
+        sidebar is a drawer and the top bar's Menu already opens and closes it.
+        */}
+        {!narrow && (
+          <button
+            ref={edgeRef}
+            type="button"
+            className={styles.edge}
+            aria-label={edgeLabel}
+            onClick={() => {
+              setEdgeQuiet(true)
+              setSidebar(!rail)
+            }}
+            onMouseEnter={edgeTip.events.onMouseEnter}
+            onFocus={edgeTip.events.onFocus}
+            onMouseLeave={() => {
+              /* A click leaves the focus on it: the label waits for the focus to go too. */
+              if (document.activeElement !== edgeRef.current) setEdgeQuiet(false)
+              edgeTip.events.onMouseLeave()
+            }}
+            onBlur={() => {
+              setEdgeQuiet(false)
+              edgeTip.events.onBlur()
+            }}
+          >
+            <Icon name={rail ? 'chevronRight' : 'chevronLeft'} size={13} />
+            {edgeTip.bubble}
+          </button>
+        )}
         {/* The palette's door: a field that is a button, with its shortcut. */}
-        <button type="button" className={styles.find} onClick={() => setPalette(true)} aria-keyshortcuts="Control+K Meta+K">
-          <Icon name="search" size={15} />
+        <button
+          ref={findRef}
+          type="button"
+          className={styles.find}
+          onClick={() => setPalette(true)}
+          aria-keyshortcuts="Control+K Meta+K"
+          {...(rail ? findTip.events : {})}
+        >
+          <Icon name="search" size={16} />
           <span className={styles.findText}>Search or jump to…</span>
           <kbd className={styles.findKeys}>{PALETTE_KEYS}</kbd>
+          {rail && findTip.bubble}
         </button>
         <nav ref={navRef} className={styles.slist} role="navigation" aria-label="Sections">
           {/*
@@ -608,17 +703,63 @@ export function Shell({
                   const target = entry.sub ?? subs[0] ?? sec.subs?.[0] ?? null
                   const here = sec.id === current?.id
                   const active = here && (entry.sub == null || entry.sub === currentSub)
-                  const open = here && subs.length > 0
+                  /* Collapsed, the sub-sections live in the entry's panel, so the entry
+                     itself is where you are (#53). */
+                  const open = here && subs.length > 0 && !rail
                   const label = entry.sub ?? sec.label
+                  const subLinks = subs.map((t) => (
+                    <a
+                      key={t}
+                      className={styles.s2}
+                      href={toTrail({ section: sec.id, sub: t })}
+                      aria-current={here && t === currentSub ? 'page' : undefined}
+                      onClick={(e) => {
+                        if (!plainClick(e)) return
+                        e.preventDefault()
+                        setDrawer(false)
+                        guardedLeave(toTrail({ section: sec.id, sub: t }), () => {
+                          setActive(sec.id)
+                          setSub(t)
+                        })
+                      }}
+                    >
+                      {t}
+                      {navMarks[sec.id]?.[t] != null && (
+                        <>
+                          <span className={text.sr}>, {navMarks[sec.id]?.[t]}</span>
+                          <span className={styles.subMark} aria-hidden="true" />
+                        </>
+                      )}
+                    </a>
+                  ))
+                  /* A sub-section's mark (Lists' unsaved changes) shows on the icon
+                     while the sub-sections are out of sight. */
+                  const marked = rail && Object.values(navMarks[sec.id] ?? {}).some((m) => m != null)
+                  const blockingDot = sec.id === 'blocking' && rail && blockingNow != null
                   return (
-                    <div key={`${sec.id}/${entry.sub ?? ''}`}>
+                    <RailEntry
+                      key={`${sec.id}/${entry.sub ?? ''}`}
+                      on={rail}
+                      label={
+                        <>
+                          {label}
+                          {sec.id === 'blocking' && <BlockingMark mark={blockingNow} />}
+                        </>
+                      }
+                      panel={subs.length > 0 ? subLinks : undefined}
+                    >
                       <a
                         className={styles.s}
                         href={toTrail({ section: sec.id, sub: target })}
-                        data-active={active}
+                        data-active={active || (rail && here && subs.length > 0)}
                         data-open={subs.length > 0 ? open : undefined}
-                        aria-current={active && !open ? 'page' : undefined}
-                        title={sec.id === 'blocking' ? blockingNow?.label : undefined}
+                        /* Collapsed, the page is the sub-section in the panel; the
+                           entry says it holds it, as `true` and not `page`, so there is
+                           still one page however the panel stands. */
+                        aria-current={
+                          rail && here && subs.length > 0 ? 'true' : active && !open ? 'page' : undefined
+                        }
+                        title={sec.id === 'blocking' && !rail ? blockingNow?.label : undefined}
                         onClick={(e) => {
                           if (!plainClick(e)) return
                           e.preventDefault()
@@ -632,37 +773,17 @@ export function Shell({
                       >
                         <span className={styles.ico}>
                           <Icon name={(entry.sub != null ? SUB_ICONS[entry.sub] : undefined) ?? ICONS[sec.id] ?? 'about'} size={16} />
+                          {(marked || blockingDot) && (
+                            <span className={styles.icoMark}>
+                              {blockingDot ? <BlockingMark mark={blockingNow} dot /> : <span className={styles.subMark} aria-hidden="true" />}
+                            </span>
+                          )}
                         </span>
-                        {label}
-                        {sec.id === 'blocking' && <BlockingMark mark={blockingNow} />}
+                        <span className={styles.label}>{label}</span>
+                        {sec.id === 'blocking' && (rail ? <BlockingWords mark={blockingNow} /> : <BlockingMark mark={blockingNow} />)}
                       </a>
-                      {open && (
-                        <div className={styles.sub}>
-                          {subs.map((t) => (
-                            <a
-                              key={t}
-                              className={styles.s2}
-                              href={toTrail({ section: sec.id, sub: t })}
-                              aria-current={t === currentSub ? 'page' : undefined}
-                              onClick={(e) => {
-                                if (!plainClick(e)) return
-                                e.preventDefault()
-                                setDrawer(false)
-                                guardedLeave(toTrail({ section: sec.id, sub: t }), () => setSub(t))
-                              }}
-                            >
-                              {t}
-                              {navMarks[sec.id]?.[t] != null && (
-                                <>
-                                  <span className={text.sr}>, {navMarks[sec.id]?.[t]}</span>
-                                  <span className={styles.subMark} aria-hidden="true" />
-                                </>
-                              )}
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                      {open && <div className={styles.sub}>{subLinks}</div>}
+                    </RailEntry>
                   )
                 })}
               </div>
@@ -689,7 +810,17 @@ export function Shell({
           domain heads it because the block is about that server, which is the
           pairing upstream makes in its panel title.
           */}
-          {/* The server the account is signed in to, and the version it runs. */}
+          {/* The server the account is signed in to, and the version it runs.
+              Collapsed (#53), a tile with the same two lines, read aloud and shown
+              beside it on hover, its Update on the corner. */}
+          {rail ? (
+            <div ref={serverRef} className={styles.serverRail} {...serverTip.events}>
+              <Icon name="server" size={16} aria-hidden="true" />
+              <span className={text.sr}>{info?.dnsServerDomain ?? ''}, DNS Server {info?.version ?? '—'}</span>
+              {serverMark && <span className={styles.pinAt}>{serverMark}</span>}
+              {serverTip.bubble}
+            </div>
+          ) : (
           <div className={styles.server}>
             <span className={styles.serverName} title={info?.dnsServerDomain}>{info?.dnsServerDomain ?? ''}</span>
             <span className={styles.serverLine}>
@@ -699,13 +830,14 @@ export function Shell({
               {serverMark}
             </span>
           </div>
+          )}
           {/* The account menu in four groups (2026-11-06), each entry with its
               icon, as the long row menus have: the profile; the account's
               credentials; how the console looks and notifies; and Logout on its
               own, in red. Same entries, same words and same order as upstream's
               (index.html:66-74); only the lines between them and the icons are
               ours. */}
-          <Menu label={displayName} text={displayName} anchor="left" asRow>
+          <Menu label={displayName} text={displayName} anchor="left" asRow rail={rail}>
             {(close) => (
               <>
                 {/* A page since 2026-11-06 (deviation 21): it navigates to
