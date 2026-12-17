@@ -85,6 +85,25 @@ describe('SessionProvider', () => {
     expect(localStorage.getItem('token')).toBe('other-tab-token')
   })
 
+  /* What a screen was left holding is the session's (`app/while-open.ts`): the next
+     one to sign in on this page must not find the last one's form or answers. */
+  it('after logout and a new login, DNS Client does not come back with what was typed before', async () => {
+    localStorage.setItem('token', 'tok')
+    vi.spyOn(client, 'apiRequest').mockResolvedValue(session())
+    mount()
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    await userEvent.click(within(nav).getByRole('link', { name: 'DNS Client' }))
+    await userEvent.type(await screen.findByLabelText('Domain'), 'private.example')
+    await userEvent.click(screen.getByRole('button', { name: /Administrator/ }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Logout' }))
+    await userEvent.type(await screen.findByLabelText(/Username/), 'admin')
+    await userEvent.type(screen.getByLabelText(/Password/), 'x')
+    await userEvent.click(screen.getByRole('button', { name: 'Login' }))
+    const again = await screen.findByRole('navigation', { name: 'Sections' })
+    await userEvent.click(within(again).getByRole('link', { name: 'DNS Client' }))
+    expect(await screen.findByLabelText('Domain')).toHaveValue('')
+  })
+
   it('with an invalid token, it falls back to the login', async () => {
     localStorage.setItem('token', 'stale')
     vi.spyOn(client, 'apiRequest').mockResolvedValue({ kind: 'invalid-token' })

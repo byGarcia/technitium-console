@@ -3,6 +3,7 @@ import { apiRequest, onSessionExpired } from '../api/client'
 import { Login, type Session } from '../screens/Login'
 import { Shell, type ShellSession } from '../app/Shell'
 import { readBootIntent } from './boot'
+import { forgetAll } from '../app/while-open'
 
 type State =
   | { phase: 'booting' }
@@ -51,6 +52,7 @@ export function SessionProvider() {
   useEffect(() => {
     onSessionExpired((token) => {
       if (token && localStorage.getItem('token') === token) localStorage.removeItem('token')
+      forgetAll()
       setState((previous) =>
         previous.phase === 'login' || (previous.phase === 'ready' && token !== previous.session.token)
           ? previous
@@ -63,7 +65,15 @@ export function SessionProvider() {
     return () => onSessionExpired(null)
   }, [])
 
+  /*
+  What the screens were left holding (`app/while-open.ts`: a period, a form as
+  typed, a DNS answer, a page of query logs) belongs to the session that left it.
+  It goes when a session ends and when one starts, so the next one to sign in on
+  this page finds none of it: upstream's `showPageMain()` clears the forms on every
+  login (main.js:95-107), and its logout keeps nothing for the next user to find.
+  */
   const onSuccess = useCallback((session: Session, opts?: { forcePasswordChange: boolean }) => {
+    forgetAll()
     localStorage.setItem('token', session.token)
     setState({
       phase: 'ready',
@@ -78,6 +88,7 @@ export function SessionProvider() {
     const token = state.session.token
     await apiRequest('user/logout', { token })
     if (localStorage.getItem('token') === token) localStorage.removeItem('token')
+    forgetAll()
     setState((previous) =>
       previous.phase === 'ready' && previous.session.token !== token
         ? previous

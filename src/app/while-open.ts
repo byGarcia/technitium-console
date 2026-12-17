@@ -20,7 +20,8 @@ export function keep(key: string, value: unknown): void {
   kept.set(key, value)
 }
 
-/** For the tests: each one starts as a console just loaded. */
+/** Forgets it all: a session ends or starts (`session/SessionProvider.tsx`), and
+ *  each test starts as a console just loaded. */
 export function forgetAll(): void {
   kept.clear()
 }

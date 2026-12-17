@@ -497,7 +497,10 @@ Write down here whatever you find. What is already known:
   only when it opens on the address it was left at: DNS Client's form and answer
   (no query is run again), Query Logs' form and table (nothing is asked), Zones'
   two filter fields. A link, a reload or a jump brings its own address or request,
-  and that wins.
+  and that wins. All of it belongs to the session: it is forgotten when a session ends
+  or starts (`session/SessionProvider.tsx`), as upstream's `showPageMain()` clears its
+  forms on every login (main.js:95-107), so the next person to sign in on the page
+  finds none of it.
 - **The apps read their config skipping comments.** Every stock app that reads a
   `dnsApp.config` parses it with `JsonCommentHandling.Skip`
   (Apps/AdvancedBlockingApp/App.cs:47, Apps/QueryLogsSqliteApp/App.cs:42, and
