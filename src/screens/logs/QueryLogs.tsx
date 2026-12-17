@@ -31,6 +31,7 @@ import { noticeFromFailure, type Notice } from '../../lib/notice'
 import { Notifier } from '../../ui/Notifier'
 import { Menu } from '../../ui/Menu'
 import tbl from '../../ui/Table.module.css'
+import { keepScreen, leftScreen } from '../../app/left-routes'
 import { useHandoff, type Handoff, type QueryLogsRequest } from '../../app/handoff'
 import { useDomainAction, verbFor } from '../../lib/allow-block'
 import { AllowInGroup } from '../apps/advanced-blocking/AllowInGroup'
@@ -602,13 +603,31 @@ function QueryRow({
   )
 }
 
+const LEFT_KEY = 'queryLogs'
+/** The form as typed and what is on show, kept while another section is open. */
+interface QueryLogsLeft {
+  f: Filters
+  page: QueryLogPage | null
+  applied: Filters | null
+  reads: NodeLogs[] | null
+  quick: { id: QuickRange; start: string; end: string } | null
+}
+
 export function QueryLogs({ tabs, token, node = '', request, nodes = [], clusterInitialised = false }: QueryLogsProps) {
+  /*
+  Where the screen was left, coming back to it through the sidebar (for #46,
+  `app/left-routes.ts`). Upstream's Logs tab is hidden, not destroyed, and its
+  click only reads the apps' list again (`logs.js:89-94`, `refreshQueryLogsTab()`
+  with no query): the form as typed and the table on show are still there. A jump
+  from another screen wins.
+  */
+  const [left] = useState(() => (request == null ? leftScreen<QueryLogsLeft>(LEFT_KEY) : undefined))
   const [apps, setApps] = useState<{ name: string; classPaths: string[] }[] | null>(null)
-  const [f, setF] = useState<Filters>(() => defaultFilters('', ''))
-  const [page, setPage] = useState<QueryLogPage | null>(null)
+  const [f, setF] = useState<Filters>(() => left?.f ?? defaultFilters('', ''))
+  const [page, setPage] = useState<QueryLogPage | null>(() => left?.page ?? null)
   /* The filters the page on screen was asked with: the pressed card chips, and
      what goes to the address bar. */
-  const [applied, setApplied] = useState<Filters | null>(null)
+  const [applied, setApplied] = useState<Filters | null>(() => left?.applied ?? null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [busy, setBusy] = useState(false)
   const [live, setLive] = useState(false)
@@ -640,10 +659,13 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
     nodesRef.current = nodes
   }, [across, nodes])
   /* Every node's answer to the merged query on screen: the totals and the failures. */
-  const [reads, setReads] = useState<NodeLogs[] | null>(null)
+  const [reads, setReads] = useState<NodeLogs[] | null>(() => left?.reads ?? null)
   /* The quick range last pressed and what it wrote (deviation 52): it is drawn
      pressed only while From and To still hold exactly that. */
-  const [quick, setQuick] = useState<{ id: QuickRange; start: string; end: string } | null>(null)
+  const [quick, setQuick] = useState<{ id: QuickRange; start: string; end: string } | null>(() => left?.quick ?? null)
+  useEffect(() => {
+    keepScreen(LEFT_KEY, { f, page, applied, reads, quick } satisfies QueryLogsLeft)
+  }, [f, page, applied, reads, quick])
   /* Below 960 the band folds (see FOLD_QUERY); it starts closed. */
   const fold = useMedia(FOLD_QUERY)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -902,6 +924,8 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
       const req = pending.current
       const fromBar = barRef.current != null ? filtersFromBar(barRef.current, base, list) : null
       barRef.current = null
+      /* Back where it was left: the form and the table stand, nothing is asked. */
+      if (req == null && left != null) return
       if (req == null) {
         if (fromBar == null) {
           /* Opening the screen lists the newest queries, unfiltered (deviation 58,
@@ -936,7 +960,7 @@ export function QueryLogs({ tabs, token, node = '', request, nodes = [], cluster
     return () => {
       live = false
     }
-  }, [token])
+  }, [token, left])
 
   /* logs.js:610. While "Live Update" is checked, it repeats every 2 s. */
   useEffect(() => {

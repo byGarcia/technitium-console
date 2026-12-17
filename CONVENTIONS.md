@@ -476,10 +476,28 @@ Write down here whatever you find. What is already known:
   when another opens, so the Dashboard keeps them in the page's memory
   (`app/period.ts`, over `app/while-open.ts`). Clients reads and sets that same
   period: it is the Dashboard's Top Clients grown into a page, and upstream has one
-  period radio. Clients has no Custom, so while the Dashboard is on Custom it shows
-  Last Hour and leaves the Dashboard's Custom and dates as they were. Until 2026-12-17
-  each page kept its own, and a user who set Last Week on the Dashboard found Clients
-  on Last Hour (#46).
+  period radio. Blocking › Overview, which reads the same `stats/get`, does too.
+  Neither has Custom, so while the Dashboard is on Custom they show Last Hour and
+  leave the Dashboard's Custom and dates as they were. Until 2026-12-17 each page kept
+  its own, and a user who set Last Week on the Dashboard found Clients on Last Hour
+  (#46).
+- **Every section comes back as it was left, until a reload.** The same hidden tabs:
+  leaving Zones and clicking it again finds the filter fields, the page and the open
+  zone (`refreshZones(true)` reads the fields as they stand, zone.js:663-670);
+  Administration and Settings open on the sub-tab they were left on (auth.js:845-860);
+  Query Logs keeps its form and its table, because the tab's click only reads the
+  apps' list again (logs.js:89-94); DNS Client keeps its form and its answer, also
+  after a jump filled it (dnsclient.js:235-240). Here the sidebar used to open every
+  section on its first sub-section with a clean address, so all of that was lost
+  (found with #46 on 2026-12-17). Now every way out notes where the console stands
+  (`app/left-routes.ts`: the sidebar, the palette, `navigateTo` and the jumps), and
+  the sidebar opens a section on the sub-section it was left on, with that page's
+  search, which holds what a screen has on show (`lib/url-state.ts`). What a screen
+  holds outside the bar is kept by the screen itself with `keepScreen`, and taken back
+  only when it opens on the address it was left at: DNS Client's form and answer
+  (no query is run again), Query Logs' form and table (nothing is asked), Zones'
+  two filter fields. A link, a reload or a jump brings its own address or request,
+  and that wins.
 - **The apps read their config skipping comments.** Every stock app that reads a
   `dnsApp.config` parses it with `JsonCommentHandling.Skip`
   (Apps/AdvancedBlockingApp/App.cs:47, Apps/QueryLogsSqliteApp/App.cs:42, and

@@ -19,6 +19,7 @@ import { ResponseSummary } from './ResponseSummary'
 import { ResponseSections } from './ResponseSections'
 import { RawResponses } from './RawResponses'
 import { dropParams, readParam, writeParams } from '../../lib/url-state'
+import { keepScreen, leftScreen } from '../../app/left-routes'
 import { readRecent, rememberQuery, type RecentQuery } from './recent'
 
 /*
@@ -51,6 +52,19 @@ interface Query {
   node: string
 }
 
+const LEFT_KEY = 'dnsclient'
+/** The form as typed and the answer on show, kept while another section is open. */
+interface DnsLeft {
+  clusterNode: string
+  server: string
+  domain: string
+  type: string
+  protocol: string
+  ecs: string
+  dnssec: boolean
+  shown: Shown | null
+}
+
 interface Shown {
   result: unknown
   raw: unknown[]
@@ -74,14 +88,19 @@ export function DnsClient({
   /** A query another screen asked for: fill the form with it and run it. */
   request?: DnsClientRequest
 }) {
+  /* Where the screen was left, coming back to it through the sidebar (for #46,
+     `app/left-routes.ts`): upstream's tab is hidden, not destroyed, so its form, as
+     typed, and its answer are still there. A jump from another screen wins. */
+  const [left] = useState(() => (request == null ? leftScreen<DnsLeft>(LEFT_KEY) : undefined))
   /* Upstream mounts one here (`optDnsClientClusterNode`), no aggregate, no
-     persistence. The jump picks a node only when it was given one. */
-  const [clusterNode, setClusterNode] = useState<string>(() => request?.node ?? '')
+     persistence beyond the hidden tab. The jump picks a node only when it was given one. */
+  const [clusterNode, setClusterNode] = useState<string>(() => request?.node ?? left?.clusterNode ?? '')
 
   /* A query from the address bar (2026-11-06): what a copied link asks, read once on
-     arrival. A jump from another screen (`request`) wins over it. */
-  const fromBar = request == null && readParam('domain') != null
-  const [server, setServer] = useState(() => (fromBar ? (readParam('server') ?? DEFAULT_SERVER) : DEFAULT_SERVER))
+     arrival. A jump from another screen (`request`) wins over it, and so does the
+     screen as it was left, answer included: coming back asks nothing again. */
+  const fromBar = request == null && left == null && readParam('domain') != null
+  const [server, setServer] = useState(() => left?.server ?? (fromBar ? (readParam('server') ?? DEFAULT_SERVER) : DEFAULT_SERVER))
   /* Upstream focuses the field a validation names (dnsclient.js:123 and 129). */
   const serverField = useRef<HTMLInputElement>(null)
   const domainField = useRef<HTMLInputElement>(null)
@@ -108,26 +127,29 @@ export function DnsClient({
       alive = false
     }
   }, [])
-  const [domain, setDomain] = useState(() => request?.domain ?? (fromBar ? (readParam('domain') ?? '') : ''))
-  const [type, setType] = useState(() => request?.type ?? (fromBar ? (readParam('type') ?? 'A') : 'A'))
-  const [protocol, setProtocol] = useState(() => (fromBar ? (readParam('protocol') ?? 'UDP') : 'UDP'))
-  const [ecs, setEcs] = useState(() => (fromBar ? (readParam('ecs') ?? '') : ''))
+  const [domain, setDomain] = useState(() => request?.domain ?? left?.domain ?? (fromBar ? (readParam('domain') ?? '') : ''))
+  const [type, setType] = useState(() => request?.type ?? left?.type ?? (fromBar ? (readParam('type') ?? 'A') : 'A'))
+  const [protocol, setProtocol] = useState(() => left?.protocol ?? (fromBar ? (readParam('protocol') ?? 'UDP') : 'UDP'))
+  const [ecs, setEcs] = useState(() => left?.ecs ?? (fromBar ? (readParam('ecs') ?? '') : ''))
   /* The one field the jump does not leave at its default: it UNCHECKS validation
      (dnsclient.js:240). */
-  const [dnssec, setDnssec] = useState(() => request == null && !(fromBar && readParam('dnssec') === 'off'))
+  const [dnssec, setDnssec] = useState(() => left?.dnssec ?? (request == null && !(fromBar && readParam('dnssec') === 'off')))
   /* The last queries that came back, kept in this browser only (`lib/recent-queries`),
      to run again from the empty card with one press. */
   const [recent, setRecent] = useState<RecentQuery[]>(readRecent)
   /* Bumped to run a query after the fields a recent one fills have landed. */
   const [rerun, setRerun] = useState(0)
-  const [shown, setShown] = useState<Shown | null>(null)
+  const [shown, setShown] = useState<Shown | null>(() => left?.shown ?? null)
+  useEffect(() => {
+    keepScreen(LEFT_KEY, { clusterNode, server, domain, type, protocol, ecs, dnssec, shown } satisfies DnsLeft)
+  }, [clusterNode, server, domain, type, protocol, ecs, dnssec, shown])
   const [alert, setAlert] = useState<Notice | null>(null)
   /* Which button is busy: it reads `Resolving...` or `Importing...` (index.html:915-916)
      and the other one is disabled. */
   const [busy, setBusy] = useState<'resolve' | 'import' | null>(null)
   /* The import waiting for upstream's `confirm()`. */
   const [asking, setAsking] = useState<Query | null>(null)
-  const seq = useRef(0)
+  const seq = useRef(left?.shown?.seq ?? 0)
 
   function fire(runImport: boolean) {
     /* The dropdown itself moves to UDP for these two, before anything is checked

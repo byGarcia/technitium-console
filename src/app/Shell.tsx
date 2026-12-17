@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ADVANCED_BLOCKING_DETAIL, visibleSections, visibleSubs, type Permission } from './sections'
+import { ADVANCED_BLOCKING_DETAIL, visibleSections, visibleSubs, type Permission, type Section } from './sections'
 import { useAllNavMarks } from './nav-marks'
 import { toSlug } from './slug'
+import { leftSearch, leftSub, rememberHere } from './left-routes'
 import text from '../ui/text.module.css'
 import { toTrail, writeRoute, readRoute, translateLegacyRoute, plainClick } from './route'
 import { ChangePassword } from '../screens/modals/ChangePassword'
@@ -304,7 +305,8 @@ export function Shell({
   The jumps other screens' row menus make (`app/handoff.ts`). The section switch
   and the request land in the same render, so the target mounts already holding
   it; the effect below then forgets it, because the target has taken what it
-  needs, and coming back later through the sidebar must find a clean screen.
+  needs, and coming back later through the sidebar must not run it again: the
+  screen comes back as it was left (`left-routes.ts`).
 
   A section the user cannot see is not opened: there would be no screen to land
   on.
@@ -436,6 +438,7 @@ export function Shell({
     setDrawer(false)
     switch (t.kind) {
       case 'route': {
+        rememberHere()
         const search = t.params != null ? `?${new URLSearchParams(t.params).toString()}` : ''
         /* A jump with parameters remounts the screen (`paletteJump`), so it is a way
            out wherever it goes (deviation 51). */
@@ -476,11 +479,44 @@ export function Shell({
     setPaletteJump((n) => n + 1)
   }
 
+  /*
+  The sidebar's move: to a sub-section, with the search it was left with
+  (`left-routes.ts`, for #46). The bar takes the address first, as a palette jump
+  does, so the screen mounts on it: it reads its parameters from it, and what it
+  held when it was left is matched against it. With a search, the bar is set back
+  once the screen that goes has taken its own parameters out. Where the console
+  already stands, nothing moves.
+  */
+  function goTo(section: string, target: string | null) {
+    setDrawer(false)
+    const here = activeRef.current
+    if (here.section === section && here.sub === target) return
+    rememberHere()
+    const to = toTrail({ section, sub: target })
+    const search = leftSearch(section, target == null ? null : toSlug(target))
+    guardedLeave(to + search, () => {
+      window.history.pushState(null, '', to + search)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      if (search === '') return
+      jumpUrl.current = to + search
+      setPaletteJump((n) => n + 1)
+    })
+  }
+
+  /** The sub-section a section was left on, while it is still one this session sees. */
+  function leftTarget(sec: Section): string | null {
+    const slug = leftSub(sec.id)
+    if (slug == null) return null
+    const pool = sec.id === 'settings' ? MENU_TABS.slice() : visibleSubs(sec, permissions)
+    return pool.find((t) => toSlug(t) === slug) ?? null
+  }
+
   const handoff = useMemo<Handoff>(() => {
     const visible = (id: string) => sections.some((s) => s.id === id)
     return {
       queryDnsServer(domain, type, node) {
         if (!visible('dnsclient')) return
+        rememberHere()
         guardedLeave(toTrail({ section: 'dnsclient', sub: null }), () => {
           setPending({ dnsclient: { domain, type: type ?? 'A', node: targetNode(node) } })
           setActive('dnsclient')
@@ -490,6 +526,7 @@ export function Shell({
       },
       showQueryLogs(domain, clientIp, node, filters) {
         if (!visible('logs')) return
+        rememberHere()
         guardedLeave(toTrail({ section: 'logs', sub: 'Query Logs' }), () => {
           setPending({ logs: { domain, clientIp, node: targetNode(node), ...(filters != null ? { filters } : {}) } })
           setActive('logs')
@@ -700,7 +737,8 @@ export function Shell({
                 {entries.map((entry) => {
                   const sec = sections.find((x) => x.id === entry.section)!
                   const subs = UNFOLDS.has(sec.id) ? visibleSubs(sec, permissions) : []
-                  const target = entry.sub ?? subs[0] ?? sec.subs?.[0] ?? null
+                  /* Where the section was left, or its first sub-section (#46). */
+                  const target = entry.sub ?? leftTarget(sec) ?? subs[0] ?? sec.subs?.[0] ?? null
                   const here = sec.id === current?.id
                   const active = here && (entry.sub == null || entry.sub === currentSub)
                   /* Collapsed, the sub-sections live in the entry's panel, so the entry
@@ -716,11 +754,7 @@ export function Shell({
                       onClick={(e) => {
                         if (!plainClick(e)) return
                         e.preventDefault()
-                        setDrawer(false)
-                        guardedLeave(toTrail({ section: sec.id, sub: t }), () => {
-                          setActive(sec.id)
-                          setSub(t)
-                        })
+                        goTo(sec.id, t)
                       }}
                     >
                       {t}
@@ -763,12 +797,8 @@ export function Shell({
                         onClick={(e) => {
                           if (!plainClick(e)) return
                           e.preventDefault()
-                          /* Closed first, so Cancel on an unsaved form shows that form. */
-                          setDrawer(false)
-                          guardedLeave(toTrail({ section: sec.id, sub: target }), () => {
-                            setActive(sec.id)
-                            setSub(target)
-                          })
+                          /* Closed first (in `goTo`), so Cancel on an unsaved form shows that form. */
+                          goTo(sec.id, target)
                         }}
                       >
                         <span className={styles.ico}>

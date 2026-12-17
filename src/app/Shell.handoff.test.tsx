@@ -150,7 +150,9 @@ describe('Shell: the jumps of the row menus', () => {
     expect(window.location.pathname).toBe('/dnsclient/')
   })
 
-  it('coming back to DNS Client later finds a clean form and runs nothing', async () => {
+  /* Upstream fills its hidden tab's form (dnsclient.js:235-240), and it stays
+     filled when the tab is left and opened again (for #46). */
+  it('coming back to DNS Client later finds the form as the jump left it and runs nothing', async () => {
     mount()
     await pick('github.com', 'Query DNS Server')
     await waitFor(() => expect(resolve).toHaveBeenCalledTimes(1))
@@ -158,7 +160,7 @@ describe('Shell: the jumps of the row menus', () => {
     await userEvent.click(within(sidebar()).getByRole('link', { name: 'Dashboard' }))
     await userEvent.click(within(sidebar()).getByRole('link', { name: 'DNS Client' }))
 
-    expect(await screen.findByLabelText('Domain')).toHaveValue('')
+    expect(await screen.findByLabelText('Domain')).toHaveValue('github.com')
     expect(resolve).toHaveBeenCalledTimes(1)
   })
 
@@ -190,5 +192,38 @@ describe('Shell: the jumps of the row menus', () => {
     await pick('github.com', 'Query DNS Server')
     expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     expect(resolve).not.toHaveBeenCalled()
+  })
+})
+
+/*
+Coming back through the sidebar (for #46, `app/left-routes.ts`): upstream's tabs
+are hidden, never destroyed, so a section opens again as it was left.
+*/
+describe('Shell: a section comes back as it was left', () => {
+  it('on the sub-section it was left on', async () => {
+    mount()
+    await userEvent.click(within(sidebar()).getByRole('link', { name: /^Blocking/ }))
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Lists' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/blocking/lists/'))
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Dashboard' }))
+    await userEvent.click(within(sidebar()).getByRole('link', { name: /^Blocking/ }))
+    await waitFor(() => expect(window.location.pathname).toBe('/blocking/lists/'))
+  })
+
+  it('with what was typed and not sent', async () => {
+    mount()
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'DNS Client' }))
+    await userEvent.type(await screen.findByLabelText('Domain'), 'typed.example')
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'Dashboard' }))
+    await userEvent.click(within(sidebar()).getByRole('link', { name: 'DNS Client' }))
+    expect(await screen.findByLabelText('Domain')).toHaveValue('typed.example')
+    expect(resolve).not.toHaveBeenCalled()
+  })
+
+  it('Blocking › Overview on the period chosen on the Dashboard', async () => {
+    mount()
+    await userEvent.click(await screen.findByRole('button', { name: 'Last Week' }))
+    await userEvent.click(within(sidebar()).getByRole('link', { name: /^Blocking/ }))
+    expect(await screen.findByRole('button', { name: 'Last Week' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

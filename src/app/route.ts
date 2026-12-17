@@ -27,6 +27,7 @@ export { forgetRoot, appRoot } from './base'
 import { appRoot } from './base'
 import { LEGACY_ROUTES, MOVED_ROUTES } from './static-routes'
 import { guardedLeave } from './leave-guard'
+import { rememberHere } from './left-routes'
 
 export interface Route {
   section: string
@@ -129,6 +130,9 @@ export function plainClick(e: {
  * screen needs no handle on the Shell's state to send the user elsewhere.
  */
 export function navigateTo(route: Route, search?: string): void {
+  /* Where the console stands is noted first, so the sidebar can bring it back
+     (`left-routes.ts`). */
+  rememberHere()
   /* An unsaved form asks first (`leave-guard.ts`, deviation 51). */
   guardedLeave(toTrail(route) + (search ?? window.location.search), () => {
     writeRoute(route, false, search)

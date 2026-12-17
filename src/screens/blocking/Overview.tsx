@@ -8,6 +8,7 @@ import { Chart } from '../dashboard/Chart'
 import { Change } from '../dashboard/Figures'
 import { changes, previousLabel, previousQuery, windowOf, type Changes, type PreviousQuery } from '../dashboard/compare'
 import { InChrome } from '../../app/ChromeSlot'
+import { keepFixedPeriod, recallPeriod } from '../../app/period'
 import { ClusterNodeSelect, AGGREGATE, ThisServerName, type ClusterNode } from '../../ui/ClusterNodeSelect'
 import { SectionHeader } from '../../ui/SectionHeader'
 import { Segmented } from '../../ui/Segmented'
@@ -254,7 +255,12 @@ export function Overview({
 }) {
   const statsNeed = missing(permissions, 'Dashboard.canView')
   const server = useContext(ThisServerName)
-  const [range, setRange] = useState<Period>('LastHour')
+  /* The Dashboard's period, read and set from here too, as Clients does (for #46,
+     `app/period.ts`). No Custom here: while the Dashboard is on it, Last Hour. */
+  const [range, setRange] = useState<Period>(() => {
+    const kept = recallPeriod().range
+    return kept === 'Custom' ? 'LastHour' : kept
+  })
   const [node, setNode] = useState<string>(() => localStorage.getItem('dashboardClusterNode') || AGGREGATE)
   const [data, setData] = useState<DashboardStats | null>(null)
   /** The first read of this period and node failed: there is nothing to show. */
@@ -455,7 +461,10 @@ export function Overview({
               compact
               options={PERIODS.map((r) => ({ id: r, label: RANGE_LABEL[r] }))}
               active={range}
-              onChoose={setRange}
+              onChoose={(r) => {
+                setRange(r)
+                keepFixedPeriod(r)
+              }}
             />
           </div>
         }

@@ -41,6 +41,12 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   Custom, Clients shows Last Hour and the Dashboard keeps its range. The Dashboard also draws its
   period at the far right, where Clients and Blocking's Overview have theirs. Reported by
   @Jack2333a in [#46](https://github.com/byGarcia/technitium-console/issues/46).
+- **Every section comes back as you left it.** Going to another section and back through the
+  sidebar used to open the first page of the section with a clean form. Now, as in the stock
+  console, it opens on the page you left (Settings, Administration, Blocking, DHCP), with its
+  filters and what was open (Zones, Cache, Query Logs, View Logs), and with what you had typed:
+  DNS Client keeps its form and its answer without asking again, and Query Logs its table.
+  Blocking's Overview also shares the Dashboard's period now. A reload still starts clean.
 
 ## v1.4.7 (2026-12-16)
 

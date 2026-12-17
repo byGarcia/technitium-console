@@ -1,4 +1,5 @@
 import { readParam, writeParams } from '../../lib/url-state'
+import { keepScreen, leftScreen } from '../../app/left-routes'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readPerPage, writePerPage } from '../../lib/stored-per-page'
 import {
@@ -107,6 +108,8 @@ export const LIST_VIEW = 'view'
 export const LIST_ACROSS = 'across'
 export const LIST_ACROSS_PAGE = 'apage'
 
+const LEFT_KEY = 'zoneList'
+
 export function ZoneList({
   token,
   node = '',
@@ -162,8 +165,15 @@ export function ZoneList({
   // just like upstream, where `refreshZones` reads them at that moment.
   /* The bar's `?name=`, `?type=` and `?page=` (`lib/url-state.ts`) are the list a
      reload or a copied link lands on, applied as Go would apply them. */
-  const [nameFilter, setNameFilter] = useState(() => readParam(LIST_NAME) ?? '')
-  const [typeFilter, setTypeFilter] = useState(() => readParam(LIST_TYPE) ?? '')
+  /* Coming back through the sidebar, the two fields are as they were typed, sent
+     or not (for #46, `app/left-routes.ts`): upstream's tab is hidden, and its click
+     runs `refreshZones(true)`, which reads the fields as they stand (`zone.js:663-664`). */
+  const [left] = useState(() => leftScreen<{ name: string; type: string }>(LEFT_KEY))
+  const [nameFilter, setNameFilter] = useState(() => left?.name ?? readParam(LIST_NAME) ?? '')
+  const [typeFilter, setTypeFilter] = useState(() => left?.type ?? readParam(LIST_TYPE) ?? '')
+  useEffect(() => {
+    keepScreen(LEFT_KEY, { name: nameFilter, type: typeFilter })
+  }, [nameFilter, typeFilter])
   /* The type the list on screen was loaded with: the summary's pressed chip. */
   const [appliedType, setAppliedType] = useState('')
   /* The name it was loaded with, and how many loads have landed: the view across
