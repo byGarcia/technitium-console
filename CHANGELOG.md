@@ -34,6 +34,14 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   or tabbing to it shows its name, and Blocking, DHCP and Administration show their pages in a
   panel beside the rail. This browser remembers the choice. Phones keep the menu as it was.
 
+### Fixed
+
+- **The Dashboard and Clients share one period.** A period chosen on either page is the one the
+  other opens on, while the console stays open. Clients has no Custom: while the Dashboard is on
+  Custom, Clients shows Last Hour and the Dashboard keeps its range. The Dashboard also draws its
+  period at the far right, where Clients and Blocking's Overview have theirs. Reported by
+  @Jack2333a in [#46](https://github.com/byGarcia/technitium-console/issues/46).
+
 ## v1.4.7 (2026-12-16)
 
 **Edit an Advanced Blocking group's lists as text, a header of its own for each group in that

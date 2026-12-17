@@ -474,7 +474,12 @@ Write down here whatever you find. What is already known:
   they were left and are read again when the tab comes back (main.js:268, :631-646).
   Nothing stores them, so a reload starts on Last Hour. Here a section is unmounted
   when another opens, so the Dashboard keeps them in the page's memory
-  (`app/while-open.ts`), and Clients keeps its own period the same way.
+  (`app/period.ts`, over `app/while-open.ts`). Clients reads and sets that same
+  period: it is the Dashboard's Top Clients grown into a page, and upstream has one
+  period radio. Clients has no Custom, so while the Dashboard is on Custom it shows
+  Last Hour and leaves the Dashboard's Custom and dates as they were. Until 2026-12-17
+  each page kept its own, and a user who set Last Week on the Dashboard found Clients
+  on Last Hour (#46).
 - **The apps read their config skipping comments.** Every stock app that reads a
   `dnsApp.config` parses it with `JsonCommentHandling.Skip`
   (Apps/AdvancedBlockingApp/App.cs:47, Apps/QueryLogsSqliteApp/App.cs:42, and
@@ -1614,8 +1619,8 @@ contract and SECURITY.md.
     - **the header**: `Clients`, a subtitle (`CLIENTS_SUBTITLE`) and the Dashboard's five fixed
       periods (no Custom) with Last Hour's live dot, read again a minute after each answer,
       never with a hidden tab (the clients do not move with the live counters, deviation 5);
-      the period chosen is kept while the console stays open, as the Dashboard's is
-      (`app/while-open.ts`); the cluster node selector with the Dashboard's node memory (`dashboardClusterNode`);
+      the period sits at the far right, in the header's `actions`, as the Dashboard's and
+      Blocking › Overview's do (Adrián, 2026-12-17), and it is the Dashboard's period, read and set from here (`app/period.ts`); the cluster node selector with the Dashboard's node memory (`dashboardClusterNode`);
     - **a strip** of four cells: `Clients` (`totalClients` of `stats/get`), `Most Active` (the
       first of the period's Top Clients, its queries and share of `totalQueries`), `Most
       Blocked` and `Blocked Share`, both from the log sample;

@@ -9,6 +9,7 @@ import * as settings from '../../api/settings'
 import type { QueryLogEntry } from '../../api/logs'
 import { HandoffContext, type Handoff } from '../../app/handoff'
 import { SAMPLE } from '../blocking/blocked-sample'
+import { Dashboard } from '../dashboard/Dashboard'
 import { Clients } from './Clients'
 import { DETAIL_SAMPLE, LIMIT } from './clients-model'
 
@@ -355,19 +356,40 @@ describe('Clients', () => {
     expect(tops).toHaveBeenCalledWith('T', 'LastDay', 'TopClients', LIMIT, 'cluster')
   })
 
-  /* For #46: the page is unmounted while another section is open. */
-  it('coming back from another section asks for the period it was left on', async () => {
-    const { tops } = serve()
-    const page = draw()
-    await listed()
-    await userEvent.click(screen.getByRole('button', { name: 'Last Day' }))
+  /* For #46: one period for both pages, each unmounted while the other is open. */
+  it('the Dashboard and Clients open on the period chosen on either; Custom stays the Dashboard\'s', async () => {
+    const user = userEvent.setup()
+    const { get, tops } = serve()
+    let page = render(<Dashboard token="T" />)
+    await user.click(await screen.findByRole('button', { name: 'Last Week' }))
     page.unmount()
     tops.mockClear()
 
-    draw()
+    page = draw()
     await listed()
-    expect(screen.getByRole('button', { name: 'Last Day' })).toHaveAttribute('aria-pressed', 'true')
-    expect(tops).toHaveBeenCalledWith('T', 'LastDay', 'TopClients', LIMIT, 'cluster')
+    expect(screen.getByRole('button', { name: 'Last Week' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tops).toHaveBeenCalledWith('T', 'LastWeek', 'TopClients', LIMIT, 'cluster')
     expect(tops).not.toHaveBeenCalledWith('T', 'LastHour', 'TopClients', LIMIT, 'cluster')
+    await user.click(screen.getByRole('button', { name: 'Last Day' }))
+    page.unmount()
+    get.mockClear()
+
+    page = render(<Dashboard token="T" />)
+    expect(await screen.findByRole('button', { name: 'Last Day' })).toHaveAttribute('aria-pressed', 'true')
+    expect(get.mock.calls[0][1]).toBe('LastDay')
+    await user.click(screen.getByRole('button', { name: 'Custom' }))
+    await user.type(screen.getByLabelText(/Start/), '2026-09-01')
+    page.unmount()
+    tops.mockClear()
+
+    page = draw()
+    await listed()
+    expect(screen.getByRole('button', { name: 'Last Hour' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tops).toHaveBeenCalledWith('T', 'LastHour', 'TopClients', LIMIT, 'cluster')
+    page.unmount()
+
+    render(<Dashboard token="T" />)
+    expect(await screen.findByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText(/Start/)).toHaveValue('2026-09-01')
   })
 })

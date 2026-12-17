@@ -6,7 +6,7 @@ import {
 import { localiseLabels } from '../../api/chart-labels'
 import { useTimezone } from '../../lib/timezone'
 import { useHandoff, type QueryLogsFilters } from '../../app/handoff'
-import { keep, recall } from '../../app/while-open'
+import { keepPeriod, recallPeriod } from '../../app/period'
 import { bucketsOf, changes, previousLabel, previousQuery, windowOf, type PreviousQuery } from './compare'
 import { Figure, StatCard } from './Figures'
 import { FIGURES, TOTAL, num2, percentage, type Metric } from './metrics'
@@ -55,14 +55,6 @@ const thisHour = () => Math.floor(Date.now() / 3_600_000) * 3_600_000
 /* `Compare nodes` on the Queries card (deviation 36), remembered per browser as the
    node choice is (`dashboardClusterNode`): off unless it was left on. Its words, OURS:
    `Compare nodes` and `Left out: could not read N.`. */
-const LEFT_KEY = 'dashboardPeriod'
-interface Left {
-  range: Range
-  start: string
-  end: string
-  requested: { start: string; end: string } | null
-}
-
 const COMPARE_KEY = 'dashboardCompareNodes'
 function readCompare(): boolean {
   try {
@@ -117,12 +109,13 @@ export function Dashboard({
   }, [node])
 
   /*
-  The period, and Custom's two dates, are where the page was left (for #46):
+  The period, and Custom's two dates, are where they were left (for #46):
   upstream's radio and date fields stay as they were while another tab is open
-  (`main.js:268`, `:631-646`), and a reload starts on Last Hour. See `app/while-open.ts`.
+  (`main.js:268`, `:631-646`), and a reload starts on Last Hour. Clients reads and
+  sets the same period: see `app/period.ts`.
   */
-  const left = useRef(recall<Left>(LEFT_KEY)).current
-  const [range, setRange] = useState<Range>(left?.range ?? 'LastHour')
+  const left = useRef(recallPeriod()).current
+  const [range, setRange] = useState<Range>(left.range)
   const [data, setData] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
   /*
@@ -150,11 +143,11 @@ export function Dashboard({
   query. They are kept apart because typing a date must not reload the Dashboard:
   upstream does not either, it waits for the button (`main.js:646`).
   */
-  const [start, setStart] = useState(left?.start ?? '')
-  const [end, setEnd] = useState(left?.end ?? '')
-  const [requested, setRequested] = useState<{ start: string; end: string } | null>(left?.requested ?? null)
+  const [start, setStart] = useState(left.start)
+  const [end, setEnd] = useState(left.end)
+  const [requested, setRequested] = useState<{ start: string; end: string } | null>(left.requested)
   useEffect(() => {
-    keep(LEFT_KEY, { range, start, end, requested } satisfies Left)
+    keepPeriod({ range, start, end, requested })
   }, [range, start, end, requested])
   const startRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLInputElement>(null)
@@ -492,51 +485,55 @@ export function Dashboard({
     <>
       {/*
       The cockpit (Adrián's choice of 2026-10-15): everything a question needs fits
-      in the first 1440 x 980 screen. The title with the period beside it; the
+      in the first 1440 x 980 screen. The title with the period at its right; the
       eleven figures in one block; `Queries` with the week by hour and `Server`
       beside it; and the three top lists with the three breakdowns in one row.
 
-      The period picker sits on the title's line, small, and not in the header's
-      `actions`, which would push it to the far right where it reads as "an action
-      on this screen" (like `Add Zone`). It reframes every figure below.
+      The period picker sits at the far right of the title's line, in the header's
+      `actions`, where Clients and Blocking › Overview have theirs (Adrián,
+      2026-12-17): one place for the period on every page that has one.
       */}
       <div className={styles.head}>
-        <SectionHeader title="Dashboard" />
-        <div className={styles.period}>
-          <Segmented
-            label="Period"
-            live="LastHour"
-            compact
-            options={RANGES.map((r) => ({ id: r, label: RANGE_LABEL[r] }))}
-            active={range}
-            onChoose={(r) => {
-              setRange(r)
-              if (r !== 'Custom') {
-                setRequested(null)
-                return
-              }
-              /* main.js:631-646: Custom focuses the date that is missing, or
-                 reloads at once when both are already there. No message yet:
-                 that comes with Show, or with a refresh (below). */
-              if (start === '') window.setTimeout(() => startRef.current?.focus(), 0)
-              else if (end === '') window.setTimeout(() => endRef.current?.focus(), 0)
-              else setRequested(rangeInstants(start, end))
-            }}
-          />
-          {/*
-          `aria-disabled` and not `disabled` while a press is answered: a disabled
-          button drops the keyboard focus, and the one load in flight already
-          ignores a second press. With no range asked for there is nothing to read.
-          */}
-          <RowAction
-            icon="refresh"
-            name="Refresh"
-            className={styles.refresh}
-            disabled={loading || (range === 'Custom' && requested == null)}
-            aria-disabled={refreshing || undefined}
-            onClick={() => reloadNow.current?.()}
-          />
-        </div>
+        <SectionHeader
+          title="Dashboard"
+          actions={
+            <div className={styles.period}>
+              <Segmented
+                label="Period"
+                live="LastHour"
+                compact
+                options={RANGES.map((r) => ({ id: r, label: RANGE_LABEL[r] }))}
+                active={range}
+                onChoose={(r) => {
+                  setRange(r)
+                  if (r !== 'Custom') {
+                    setRequested(null)
+                    return
+                  }
+                  /* main.js:631-646: Custom focuses the date that is missing, or
+                     reloads at once when both are already there. No message yet:
+                     that comes with Show, or with a refresh (below). */
+                  if (start === '') window.setTimeout(() => startRef.current?.focus(), 0)
+                  else if (end === '') window.setTimeout(() => endRef.current?.focus(), 0)
+                  else setRequested(rangeInstants(start, end))
+                }}
+              />
+              {/*
+              `aria-disabled` and not `disabled` while a press is answered: a disabled
+              button drops the keyboard focus, and the one load in flight already
+              ignores a second press. With no range asked for there is nothing to read.
+              */}
+              <RowAction
+                icon="refresh"
+                name="Refresh"
+                className={styles.refresh}
+                disabled={loading || (range === 'Custom' && requested == null)}
+                aria-disabled={refreshing || undefined}
+                onClick={() => reloadNow.current?.()}
+              />
+            </div>
+          }
+        />
       </div>
 
       {range === 'Custom' && (

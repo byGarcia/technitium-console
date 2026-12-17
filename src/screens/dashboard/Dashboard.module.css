@@ -1,16 +1,16 @@
 /*
 The cockpit (Adrián's choice of 2026-10-15): everything a question needs fits in the
 first 1440 x 980 screen, so nobody scrolls to answer one. Four bands, top to bottom:
-the title with the period; the eleven figures; `Queries` with the week by hour and
+the title with the period at its right; the eleven figures; `Queries` with the week by hour and
 `Server` beside it; the three top lists and the three breakdowns in one row.
 
 The panels are drawn by `ui/Panel`. What is here is only this screen's arrangement
 and its own pieces.
 */
 
-/* The title and the period on one line. `SectionHeader` brings its own space
-   under the title; on this line it is the line's. */
-.head { display:flex; flex-wrap:wrap; align-items:center; gap: var(--s-5) var(--s-10); margin-bottom: var(--s-8); }
+/* The cockpit keeps less space under the title's line than other screens: this
+   one's, not the header's. */
+.head { margin-bottom: var(--s-8); }
 .head > :first-child { margin-bottom: 0; }
 /* The picker scrolls inside its own strip when narrow; it may not push the line wider. */
 .period { display: flex; align-items: center; gap: var(--s-4); min-width: 0; max-width: 100%; }

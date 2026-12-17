@@ -6,7 +6,7 @@ import {
 import { listLeases, type DhcpLease } from '../../api/dhcp'
 import { readSettings, type DnsSettings } from '../../api/settings'
 import { InChrome } from '../../app/ChromeSlot'
-import { keep, recall } from '../../app/while-open'
+import { keepFixedPeriod, recallPeriod } from '../../app/period'
 import { ClusterNodeSelect, AGGREGATE, type ClusterNode } from '../../ui/ClusterNodeSelect'
 import { SectionHeader } from '../../ui/SectionHeader'
 import { Segmented } from '../../ui/Segmented'
@@ -99,7 +99,6 @@ const NARROW = '(max-width: 1180px)'
 
 type Period = Exclude<Range, 'Custom'>
 const PERIODS = RANGES.filter((r): r is Period => r !== 'Custom')
-const PERIOD_KEY = 'clientsPeriod'
 
 const Q = 'q'
 const FILTER = 'filter'
@@ -169,12 +168,12 @@ export function Clients({
   const logsNeed = missing(permissions, 'Logs.canView')
   const dhcpNeed = missing(permissions, 'DhcpServer.canView')
   const narrow = useMedia(NARROW)
-  /* The period is where the page was left, as the Dashboard's is (for #46,
-     `app/while-open.ts`). Each page keeps its own: this one has no Custom. */
-  const [range, setRange] = useState<Period>(() => recall<Period>(PERIOD_KEY) ?? 'LastHour')
-  useEffect(() => {
-    keep(PERIOD_KEY, range)
-  }, [range])
+  /* The Dashboard's period, read and set from here too (for #46, `app/period.ts`).
+     This page has no Custom: while the Dashboard is on it, Last Hour. */
+  const [range, setRange] = useState<Period>(() => {
+    const kept = recallPeriod().range
+    return kept === 'Custom' ? 'LastHour' : kept
+  })
   const [node, setNode] = useState<string>(() => localStorage.getItem('dashboardClusterNode') || AGGREGATE)
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [top, setTop] = useState<TopEntry[] | null>(null)
@@ -346,7 +345,10 @@ export function Clients({
       compact
       options={PERIODS.map((r) => ({ id: r, label: RANGE_LABEL[r] }))}
       active={range}
-      onChoose={setRange}
+      onChoose={(r) => {
+        setRange(r)
+        keepFixedPeriod(r)
+      }}
     />
   )
 
