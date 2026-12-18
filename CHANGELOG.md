@@ -13,7 +13,7 @@ also `technitiumServerMinimum` in its `package.json`, which is what the update n
 
 | Console | Technitium DNS Server | Notes |
 |---|---|---|
-| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.7 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
+| **1.4.x** | **15.5.x, 15.6.x** (1.4.0 to 1.4.8 checked against 15.6.2) | Current. A Clients page with actions, every cluster node side by side, a command palette, response times on the Dashboard, and every screen redrawn. |
 | 1.3.x | 15.5.x, 15.6.x | Superseded by 1.4.x on the same server. Every screen redesigned for the phone, a Dashboard that compares periods, Cache in one panel. |
 | 1.2.x | 15.5.x, 15.6.x | Superseded by 1.3.x on the same server. Allowed and Blocked become one Blocking section, a light theme, and the console comes as an image for Docker. Supports a console folder of its own (`DNS_SERVER_WEB_SERVICE_WWW_FOLDER_PATH`), so server updates leave it alone. |
 | 1.1.x | 15.5.x | Superseded by 1.2.x on the same server. If you stay on it, use 1.1.3: earlier ones flood the server from Cache, Allowed and Blocked. |
@@ -24,7 +24,13 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
 
 ---
 
-## Unreleased
+## v1.4.8 (2026-12-18)
+
+**A sidebar that collapses to a rail of icons, one period for the Dashboard, Clients and Blocking's
+Overview, and every section coming back as you left it.** Every feature of the stock console works
+as before, through the same API.
+
+Thanks to @Jack2333a, who reported the period and tried all of this before the release.
 
 ### Added
 
@@ -32,7 +38,8 @@ service. On Docker, pull the image again: see [Docker](README.md#docker).
   the brand, collapses it and gives the page 162 px more, for Query Logs, Advanced Blocking and
   every wide table; the same handle, or the command palette, brings it back. Pointing at an icon
   or tabbing to it shows its name, and Blocking, DHCP and Administration show their pages in a
-  panel beside the rail. This browser remembers the choice. Phones keep the menu as it was.
+  panel beside the rail. This browser remembers the choice. Phones keep the menu as it was. Asked
+  for in [#53](https://github.com/byGarcia/technitium-console/issues/53).
 
 ### Fixed
 
